@@ -15,7 +15,7 @@ def page_url(season: str, entity: str, pool: str, team_number: str) -> str:
     """Page FFVB d’une source, comme à sa configuration : calendrier de la poule, équipe du
     club sélectionnée."""
     query = {"saison": season, "codent": entity, "poule": pool, "equipe": team_number}
-    return f"{URL}?{urlencode(query, safe="/")}"
+    return f"{URL}?{urlencode(query, safe='/')}"
 
 
 def normalize(value: str) -> str:
