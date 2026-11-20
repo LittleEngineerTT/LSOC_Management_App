@@ -113,6 +113,11 @@ export const release: Release = {
     {
       kind: 'fix',
       title:
+        'Dans Mes équipes, une équipe où vous êtes coach et joueur n’apparaît plus qu’une fois, avec vos deux rôles.',
+    },
+    {
+      kind: 'fix',
+      title:
         'Un changement de coach ne déclenche plus de notifications sur les événements de l’équipe.',
     },
   ],

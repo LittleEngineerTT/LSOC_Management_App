@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Empty, LoadState, PanelHeading, playerDetails } from '../admin/ui';
 import { dayLabel, horizonLabel, parisDay, eventHours } from './calendar';
@@ -13,10 +14,16 @@ export function MyTeamsPage() {
   const { account, assignments, teams, sections, positions, admin } = useClub();
   const { result, events } = useMyEvents();
   const link = useEventLink();
-  const linked = assignments.flatMap((assignment) => {
-    const team = teams.find((item) => item.id === assignment.team_id);
-    return team ? [{ assignment, team }] : [];
-  });
+  // Une carte par équipe, même coach et joueur à la fois : ses rôles, joueur d’abord.
+  const linked = [...new Set(assignments.map((assignment) => assignment.team_id))].flatMap(
+    (teamId) => {
+      const team = teams.find((item) => item.id === teamId);
+      const roleList = assignments
+        .filter((assignment) => assignment.team_id === teamId)
+        .sort((left, right) => (left.kind === right.kind ? 0 : left.kind === 'player' ? -1 : 1));
+      return team ? [{ team, roleList }] : [];
+    },
+  );
   // Les équipes dont je suis référent d’abord, mises en avant.
   const mine = [
     ...linked.filter(({ team }) => isReferentOf(team, account.id)),
@@ -40,7 +47,7 @@ export function MyTeamsPage() {
       )}
       <LoadState result={result} />
       <div className="club-sections">
-        {mine.map(({ assignment, team }) => {
+        {mine.map(({ team, roleList }) => {
           const upcoming = events
             .map((item) => item.event)
             .filter((event) => concernsTeam(event, team))
@@ -48,7 +55,7 @@ export function MyTeamsPage() {
           return (
             <section
               className={`admin-card club-section ${isReferentOf(team, account.id) ? 'team-referent-card' : 'team-other-card'}`}
-              key={assignment.id}
+              key={team.id}
             >
               <h3>
                 {team.name}
@@ -60,11 +67,18 @@ export function MyTeamsPage() {
                 )}
               </h3>
               <p>
-                <Badge>{roles[assignment.kind]}</Badge>{' '}
+                {roleList.map((assignment) => (
+                  <Fragment key={assignment.id}>
+                    <Badge>{roles[assignment.kind]}</Badge>{' '}
+                  </Fragment>
+                ))}
                 <span className="admin-hint">
                   {sections.find((item) => item.id === team.section_id)?.name}
                 </span>{' '}
-                {playerDetails(assignment, positions)}
+                {roleList
+                  .filter((assignment) => assignment.kind === 'player')
+                  .map((assignment) => playerDetails(assignment, positions))
+                  .join(' · ')}
               </p>
               <p className="admin-hint">
                 Référents de l’équipe : <PersonNames ids={team.referent_ids} empty="à désigner" />

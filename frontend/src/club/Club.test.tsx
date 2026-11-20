@@ -185,6 +185,21 @@ it('les gymnases signalent un dépassement et mes équipes présentent mon rôle
   expect(within(card).getByRole('link', { name: 'Planning de l’équipe' })).toHaveAttribute('href', '/app/planning?equipe=t1');
 });
 
+it('mes équipes ne présentent qu’une carte par équipe, coach et joueur à la fois', async () => {
+  routes['/positions'] = [{ id: 'p2', name: 'Passeur' }];
+  routes['/users/m1/assignments'] = [
+    { id: 'as2', user_id: 'm1', team_id: 't1', kind: 'coach' },
+    { id: 'as1', user_id: 'm1', team_id: 't1', kind: 'player', number: 7, position_id: 'p2' },
+  ];
+  open('/app/equipes');
+  const [heading, ...others] = await screen.findAllByRole('heading', { name: 'Loisir 1' });
+  expect(others).toHaveLength(0);
+  const card = heading!.closest('section')!;
+  // Ses deux rôles, joueur d’abord, avec le numéro et le poste du joueur.
+  expect(within(card).getByText('Joueur').compareDocumentPosition(within(card).getByText('Coach'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(card).toHaveTextContent('n° 7 · Passeur');
+});
+
 it('un adhérent demande à s’inscrire avec son poste présélectionné et un message', async () => {
   const later = new Date(Date.now() + 14 * 86_400_000).toISOString();
   const openSession = { ...training, id: 'e2', title: 'Séance ouverte', referent_ids: ['a1'], starts_at: later, ends_at: new Date(Date.parse(later) + 7_200_000).toISOString(), registration_section_ids: ['s1'], registration_limit: 2, registration_count: 1 };
