@@ -27,6 +27,7 @@ from app.integrations.ffvb import (
     calendar_codes,
     fetch,
     normalize,
+    page_url,
     parse_calendar,
     parse_standings,
 )
@@ -814,6 +815,7 @@ def team_standings(db: Session) -> list[SourceStandingsView]:
                 updated_at=source.standings_at,
                 rows=[StandingView.model_validate(row) for row in source.standings or []],
                 matches=team_matches(db, source),
+                source_url=page_url(source.season, source.entity, source.pool, source.team_number),
             )
         )
     return result

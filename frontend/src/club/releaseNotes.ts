@@ -86,6 +86,12 @@ export const release: Release = {
     },
     {
       kind: 'feature',
+      title: 'Résultats à la source',
+      text: 'Dans Résultats des équipes, « Voir sur la FFVB » ouvre la page officielle d’où viennent le classement et les matchs de l’équipe.',
+      link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },
+    },
+    {
+      kind: 'feature',
       title: 'Événements à l’extérieur',
       text: 'Le filtre Gymnase du planning propose « À l’extérieur » : seuls les événements hors des gymnases du club s’affichent.',
       link: { to: '/app/planning?gymnase=exterieur', label: 'Voir les événements à l’extérieur' },

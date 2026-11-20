@@ -2,12 +2,20 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 import httpx
 from bs4 import BeautifulSoup
 
 URL = "https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php"
+
+
+def page_url(season: str, entity: str, pool: str, team_number: str) -> str:
+    """Page FFVB d’une source, comme à sa configuration : calendrier de la poule, équipe du
+    club sélectionnée."""
+    query = {"saison": season, "codent": entity, "poule": pool, "equipe": team_number}
+    return f"{URL}?{urlencode(query, safe="/")}"
 
 
 def normalize(value: str) -> str:

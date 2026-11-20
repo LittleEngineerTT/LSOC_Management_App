@@ -990,6 +990,8 @@ class SourceStandingsView(View):
     rows: list[StandingView]
     # Matchs de l’équipe sur la saison, du plus ancien au plus récent.
     matches: list[TeamMatchView]
+    # Page FFVB d’où proviennent le classement et les matchs.
+    source_url: str
 
 
 class FFVBSourceInput(Input):

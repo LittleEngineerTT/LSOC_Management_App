@@ -159,6 +159,7 @@ const row = (rank: number, team: string, points: number, played: number, won: nu
 const standings = (team_id: string, team_name: string, section_id: string, section_name: string, club_team: string, rows: unknown[], matches: unknown[] = []) => ({
   source_id: `src-${team_id}`, season: '2026/2027', pool: '2FC', title: '2FC - CHAMPIONNAT REGIONAL 2 SENIOR FEMININ : POULE C',
   club_team, team_id, team_name, section_id, section_name, updated_at: rows.length ? '2026-11-05T05:00:00Z' : null, rows, matches,
+  source_url: `https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=LIIDF&poule=2FC&equipe=${team_id}`,
 });
 
 it('présente le classement de chaque équipe, groupé par section, et passe d’une équipe à l’autre', async () => {
@@ -183,8 +184,13 @@ it('présente le classement de chaque équipe, groupé par section, et passe d�
   expect(own).toHaveAttribute('aria-current', 'true');
   expect(within(own!).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['5', '5', '3', '2', '1', '–', '1', '1', '–', '1', '–']);
   expect(seniors).toHaveTextContent('saison 2026/2027 · mis à jour le');
+  // Lien vers la page FFVB de la source, dans un nouvel onglet.
+  const ffvb = within(seniors).getByRole('link', { name: 'Voir sur la FFVB : Senior Féminin 1 (nouvel onglet)' });
+  expect(ffvb).toHaveAttribute('href', 'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=LIIDF&poule=2FC&equipe=t1');
+  expect(ffvb).toHaveAttribute('target', '_blank');
   await userEvent.click(within(switcher).getByRole('button', { name: 'Senior Féminin 2' }));
   expect(within(seniors).getByRole('table', { name: 'Classement Senior Féminin 2' })).toBeInTheDocument();
+  expect(within(seniors).getByRole('link', { name: 'Voir sur la FFVB : Senior Féminin 2 (nouvel onglet)' })).toHaveAttribute('href', expect.stringContaining('equipe=t2'));
   // Une seule équipe : pas de choix ; pas encore relevé : annoncé.
   expect(within(jeunes).queryByRole('navigation')).not.toBeInTheDocument();
   expect(jeunes).toHaveTextContent('Classement pas encore disponible.');

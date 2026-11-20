@@ -54,6 +54,8 @@ export interface TeamStandings {
   rows: Standing[];
   /** Matchs de l’équipe sur la saison, du plus ancien au plus récent. */
   matches: TeamMatch[];
+  /** Page FFVB d’où proviennent le classement et les matchs, saisie à la configuration. */
+  source_url: string;
 }
 
 // Même comparaison que le backend : sans accents, sans casse, espaces réduits.
@@ -232,7 +234,18 @@ function SectionStandings({
           ))}
         </nav>
       )}
-      <h4>{current.team_name}</h4>
+      <div className="club-standings-team">
+        <h4>{current.team_name}</h4>
+        <a
+          className="admin-button"
+          href={current.source_url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Voir sur la FFVB : ${current.team_name} (nouvel onglet)`}
+        >
+          Voir sur la FFVB
+        </a>
+      </div>
       <StandingsTable item={current} />
       <TeamMatches item={current} />
     </section>

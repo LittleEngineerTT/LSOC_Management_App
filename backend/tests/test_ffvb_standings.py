@@ -51,6 +51,8 @@ def test_standings_of_each_team_for_members_and_guests(admin: TestClient) -> Non
     [item] = login().get('/api/v1/ffvb/standings').json()
     assert (item['source_id'], item['section_id'], item['section_name'], item['club_team'], item['pool'], item['season']) == (source, section, 'Loisir', 'LSO COLOMBES', 'BRC', '2026/2027')
     assert item['title'] == 'BRC - LOISIR MIXTE BRONZE POULE C'
+    # Page FFVB de la source, comme saisie à sa configuration.
+    assert item['source_url'] == 'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTIDF92&poule=BRC&equipe=6'
     assert item['updated_at'] is not None
     assert item['rows'][5] == {'rank': 6, 'team': 'LSO COLOMBES', 'points': 0, 'played': 1, 'won': 0, 'lost': 1, 'forfeits': 0, 'wins_3_0': 0, 'wins_3_1': 0, 'wins_3_2': 0, 'losses_2_3': 0, 'losses_1_3': 1, 'losses_0_3': 0}
     # Tous les matchs de l’équipe, du plus ancien au plus récent.

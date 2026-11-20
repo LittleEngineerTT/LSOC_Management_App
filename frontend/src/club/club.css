@@ -979,6 +979,17 @@ a.club-team-card:focus-visible {
 .club-standings-section h3 {
   margin: 0 0 12px;
 }
+.club-standings-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.club-standings-section .club-standings-team h4 {
+  margin: 0;
+}
 .club-standings-section h4 {
   margin: 0 0 4px;
 }
