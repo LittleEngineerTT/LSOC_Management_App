@@ -12,18 +12,26 @@ export const weekdayLabels = [
   'Dimanche',
 ];
 
+/** Premier choix d’un nouvel événement : ponctuel, ou récurrent chaque semaine (`repeat`). */
+export function recurrenceField(): FormField {
+  return {
+    name: 'repeat',
+    label: 'Fréquence',
+    type: 'toggle',
+    options: [
+      { value: 'once', label: 'Ponctuel' },
+      { value: 'weekly', label: 'Récurrent' },
+    ],
+    hint: 'Récurrent : aux mêmes jours et horaires chaque semaine, comme un entraînement régulier.',
+  };
+}
+
 /**
- * Bloc horaire d’un nouvel événement : dates et heures de début et de fin, ou, si
- * « Répéter chaque semaine » est coché, jours de la semaine, heures et fin de la récurrence.
+ * Bloc horaire d’un nouvel événement : dates et heures de début et de fin, ou, pour un
+ * événement récurrent (`recurrenceField`), jours de la semaine, heures et fin de la récurrence.
  */
 export function scheduleFields(): FormField[] {
   return [
-    {
-      name: 'repeat',
-      label: 'Répéter chaque semaine',
-      type: 'checkbox',
-      hint: 'Pour un entraînement régulier, aux mêmes jours et horaires chaque semaine.',
-    },
     {
       name: 'starts_at',
       label: 'Début',

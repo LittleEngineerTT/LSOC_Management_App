@@ -20,6 +20,7 @@ import {
   scheduleFields,
   scheduleInitial,
   presetValues,
+  recurrenceField,
   type SlotPreset,
 } from './schedule';
 import { sectionGroups, useClub } from './context';
@@ -77,7 +78,10 @@ export function EventEditor({
     value: gym.id,
     label: `${gym.name} (${gym.capacity} terrain${gym.capacity > 1 ? 's' : ''})`,
   }));
+  // Création : les champs moins courants sont repliés en sections.
+  const group = (name: string) => (event ? undefined : name);
   const fields: FormField[] = [
+    ...(!event ? [recurrenceField()] : []),
     { name: 'title', label: 'Titre', required: true, maxLength: 200 },
     {
       name: 'description',
@@ -188,6 +192,7 @@ export function EventEditor({
       ? [
           {
             name: 'referent_ids',
+            group: group('Référents'),
             label: 'Référents',
             type: 'choices' as const,
             hint: 'Au moins un, parmi les coachs et administrateurs ; chacun a les mêmes droits sur l’événement.',
@@ -195,12 +200,14 @@ export function EventEditor({
           },
           {
             name: 'direct_edit',
+            group: group('Référents'),
             label: 'Les référents peuvent modifier sans validation',
             type: 'checkbox' as const,
             hint: 'Ce droit est retiré automatiquement lors d’un changement de référents, sauf s’il est coché à nouveau.',
           },
           {
             name: 'registration_section_ids',
+            group: group('Inscriptions'),
             memberName: 'registration_team_ids',
             label: 'Ouvert aux inscriptions',
             type: 'groups' as const,
@@ -210,6 +217,7 @@ export function EventEditor({
           },
           {
             name: 'registration_limit',
+            group: group('Inscriptions'),
             requiredWhen: openToRegistrations,
             label: 'Nombre maximal d’inscrits',
             type: 'number' as const,
@@ -219,6 +227,7 @@ export function EventEditor({
           },
           {
             name: 'registration_quotas',
+            group: group('Inscriptions'),
             label: 'Places réservées',
             type: 'custom' as const,
             render: () => (

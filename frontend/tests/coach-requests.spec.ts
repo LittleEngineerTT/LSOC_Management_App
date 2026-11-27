@@ -51,6 +51,8 @@ test('un coach multiéquipes propose une séance ouverte puis l’admin accepte 
   await teams.getByLabel('Compétition 2', { exact: true }).check();
   await page.getByLabel('Titre', { exact: true }).fill('Stage ouvert');
   await page.getByLabel('Gymnase du club', { exact: true }).selectOption('g');
+  // Inscriptions et message aux administrateurs : sections repliées, ouvertes au besoin.
+  await page.locator('summary', { hasText: 'Inscriptions' }).click();
   const open = page.getByRole('group', { name: 'Ouvert aux inscriptions', exact: true });
   await open.getByLabel('Loisir', { exact: true }).check();
   await open.getByLabel('Équipes de Loisir', { exact: true }).click();
@@ -59,6 +61,7 @@ test('un coach multiéquipes propose une séance ouverte puis l’admin accepte 
   await expect(page.getByRole('alert')).toContainText('maximal');
   expect(mutations).toHaveLength(0);
   await page.getByLabel('Nombre maximal d’inscrits').fill('12');
+  await page.locator('summary', { hasText: 'Message aux administrateurs' }).click();
   await page.getByLabel('Description de la demande').fill('Préparation tournoi');
   await page.getByRole('button', { name: 'Envoyer la demande', exact: true }).click();
   const mine = page.getByRole('region', { name: 'Mes demandes d’événements' });

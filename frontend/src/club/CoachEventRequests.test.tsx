@@ -160,7 +160,10 @@ it('dépose une demande pour plusieurs équipes coachées, avec ouverture ciblé
     ).getByLabelText('Compétition 1'),
   );
   // Directive du 11 octobre : un coach peut aussi proposer une récurrence.
-  expect(screen.getByLabelText('Répéter chaque semaine')).not.toBeChecked();
+  expect(screen.getByLabelText('Ponctuel')).toBeChecked();
+  // Inscriptions et message aux administrateurs : en sections repliées.
+  expect(screen.getByLabelText('Nombre maximal d’inscrits').closest('details')).toHaveTextContent('Inscriptions');
+  expect(screen.getByLabelText('Description de la demande').closest('details')).toHaveTextContent('Message aux administrateurs');
   expect(screen.queryByRole('group', { name: 'Référents' })).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/Forcer/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
@@ -457,7 +460,7 @@ it('un coach propose un entraînement récurrent par jours et heures', async () 
   await userEvent.click(within(screen.getByRole('group', { name: 'Équipes organisatrices' })).getByLabelText('Loisir 1'));
   await userEvent.type(screen.getByLabelText('Titre'), 'Entraînement jeunes');
   await userEvent.type(screen.getByLabelText('Lieu extérieur'), 'Parc');
-  await userEvent.click(screen.getByLabelText('Répéter chaque semaine'));
+  await userEvent.click(screen.getByLabelText('Récurrent'));
   expect(screen.queryByLabelText('Début', { exact: true })).not.toBeInTheDocument();
   const days = screen.getByRole('group', { name: 'Jours de répétition' });
   await userEvent.click(within(days).getByLabelText('Mardi'));
@@ -514,7 +517,7 @@ it('avertit des dates en conflit d’une série et l’envoie quand même, sans 
   await userEvent.click(within(screen.getByRole('group', { name: 'Équipes organisatrices' })).getByLabelText('Loisir 1'));
   await userEvent.type(screen.getByLabelText('Titre'), 'Entraînement jeunes');
   await userEvent.selectOptions(screen.getByLabelText('Gymnase du club'), 'g1');
-  await userEvent.click(screen.getByLabelText('Répéter chaque semaine'));
+  await userEvent.click(screen.getByLabelText('Récurrent'));
   await userEvent.click(within(screen.getByRole('group', { name: 'Jours de répétition' })).getByLabelText('Mardi'));
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
   // Premier envoi : l’avertissement liste la date en conflit ; rien n’est encore demandé.

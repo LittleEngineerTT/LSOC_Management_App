@@ -11,6 +11,7 @@ import {
   scheduleFields,
   scheduleInitial,
   presetValues,
+  recurrenceField,
   type SlotPreset,
 } from './schedule';
 
@@ -53,6 +54,7 @@ export function EventProposalForm({
   const { api, account, sections, teams, gymnasiums } = useClub();
   const coached = useCoachedTeams();
   const fields: FormField[] = [
+    recurrenceField(),
     {
       name: 'team_ids',
       label: 'Équipes organisatrices',
@@ -99,6 +101,7 @@ export function EventProposalForm({
     },
     {
       name: 'registration_section_ids',
+      group: 'Inscriptions',
       memberName: 'registration_team_ids',
       label: 'Ouvert aux inscriptions',
       type: 'groups',
@@ -108,6 +111,7 @@ export function EventProposalForm({
     },
     {
       name: 'registration_limit',
+      group: 'Inscriptions',
       requiredWhen: openToRegistrations,
       label: 'Nombre maximal d’inscrits',
       type: 'number',
@@ -117,6 +121,7 @@ export function EventProposalForm({
     },
     {
       name: 'note',
+      group: 'Message aux administrateurs',
       label: 'Description de la demande',
       type: 'textarea',
       maxLength: 2000,

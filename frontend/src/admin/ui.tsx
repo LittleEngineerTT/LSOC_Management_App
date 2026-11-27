@@ -68,9 +68,14 @@ export interface FormField {
     | 'date'
     | 'time'
     | 'textarea'
+    | 'toggle'
     | 'custom';
+  /** Section repliée où ranger le champ, avec les autres champs du même intitulé ; elle se
+   * place à l’endroit de son premier champ. */
+  group?: string;
   /** Champ `custom` : contenu rendu tel quel, dont l’état est géré par l’appelant. */
   render?: (values: FormValues) => ReactNode;
+  /** Choix `toggle` : deux boutons radio, le premier pour `false`, le second pour `true`. */
   options?: Option[];
   required?: boolean;
   min?: number | string;
@@ -259,6 +264,192 @@ export function EntityForm({
   useEffect(() => {
     first.current?.querySelector<HTMLElement>('input, select, textarea')?.focus();
   }, []);
+  // Champ du formulaire, selon son type ; rien s’il dépend d’une case qui le masque.
+  const renderField = (field: FormField): ReactNode => {
+    if (field.visibleWhen && values[field.visibleWhen] !== true) return null;
+    if (field.hiddenWhen && values[field.hiddenWhen] === true) return null;
+    const fieldId = `${id}-${field.name}`;
+    const required = field.required || !!field.requiredWhen?.(values);
+    const common = {
+      id: fieldId,
+      name: field.name,
+      disabled: field.disabled,
+      required: field.required,
+      'aria-required': required || undefined,
+      'aria-describedby': field.hint ? `${fieldId}-hint` : undefined,
+    };
+    const value = values[field.name];
+    const update = (next: string | boolean | string[]) =>
+      setValues((previous) =>
+        followers(fields, previous, { ...previous, [field.name]: next }, field.name),
+      );
+    if (field.type === 'custom') return <div key={field.name}>{field.render?.(values)}</div>;
+    if (field.type === 'groups')
+      return (
+        <GroupChoices
+          key={field.name}
+          field={field}
+          values={values}
+          onChange={(name, next) => setValues((previous) => ({ ...previous, [name]: next }))}
+        />
+      );
+    if (field.type === 'toggle')
+      return (
+        <fieldset className="admin-choice-group admin-toggle" key={field.name}>
+          <legend>{field.label}</legend>
+          {(field.options ?? []).slice(0, 2).map((option, index) => (
+            <label key={option.value}>
+              <input
+                type="radio"
+                name={fieldId}
+                checked={(value === true) === (index === 1)}
+                disabled={field.disabled}
+                onChange={() => update(index === 1)}
+              />
+              {option.label}
+            </label>
+          ))}
+          {field.hint && <p className="admin-hint">{field.hint}</p>}
+        </fieldset>
+      );
+    if (field.type === 'choices')
+      return (
+        <fieldset className="admin-choice-group" key={field.name}>
+          <legend>{field.label}</legend>
+          {field.all && field.options && field.options.length > 1 && (
+            <label>
+              <input
+                type="checkbox"
+                checked={
+                  Array.isArray(value) &&
+                  field.options.every((option) => value.includes(option.value))
+                }
+                onChange={(event) =>
+                  update(
+                    event.target.checked ? (field.options ?? []).map((option) => option.value) : [],
+                  )
+                }
+              />
+              Tous
+            </label>
+          )}
+          {field.options?.map((option) => (
+            <label key={option.value} className={option.highlight ? 'option-highlight' : undefined}>
+              <input
+                type="checkbox"
+                checked={Array.isArray(value) && value.includes(option.value)}
+                onChange={(event) =>
+                  update(
+                    event.target.checked
+                      ? [...(Array.isArray(value) ? value : []), option.value]
+                      : (Array.isArray(value) ? value : []).filter((item) => item !== option.value),
+                  )
+                }
+              />
+              {option.label}
+            </label>
+          ))}
+          {field.hint && <p className="admin-hint">{field.hint}</p>}
+        </fieldset>
+      );
+    return (
+      <div
+        className={`admin-field${field.type === 'checkbox' ? ' check-field' : ''}${required ? ' required' : ''}`}
+        key={field.name}
+      >
+        {field.type === 'checkbox' ? (
+          <label htmlFor={fieldId}>
+            <input
+              {...common}
+              type="checkbox"
+              checked={value === true}
+              onChange={(event) => update(event.target.checked)}
+            />
+            {field.label}
+          </label>
+        ) : field.type === 'datetime-fr' ? (
+          <FrenchDateTimeField
+            id={fieldId}
+            label={field.label}
+            value={String(value ?? '')}
+            onChange={update}
+            required={field.required}
+            disabled={field.disabled}
+            describedBy={common['aria-describedby']}
+          />
+        ) : field.type === 'date' ? (
+          <FrenchDateField
+            id={fieldId}
+            label={field.label}
+            value={String(value ?? '')}
+            onChange={update}
+            required={field.required}
+            disabled={field.disabled}
+            describedBy={common['aria-describedby']}
+          />
+        ) : field.type === 'time' ? (
+          <FrenchTimeField
+            id={fieldId}
+            label={field.label}
+            value={String(value ?? '')}
+            onChange={update}
+            required={field.required}
+            disabled={field.disabled}
+            describedBy={common['aria-describedby']}
+          />
+        ) : (
+          <>
+            <label htmlFor={fieldId}>{field.label}</label>
+            {field.type === 'select' ? (
+              <select
+                {...common}
+                value={String(value ?? '')}
+                onChange={(event) => update(event.target.value)}
+              >
+                <option value="">Choisir…</option>
+                <SelectOptions options={field.options ?? []} />
+              </select>
+            ) : field.type === 'textarea' ? (
+              <textarea
+                {...common}
+                value={String(value ?? '')}
+                maxLength={field.maxLength}
+                onChange={(event) => update(event.target.value)}
+              />
+            ) : (
+              <input
+                {...common}
+                type={field.type ?? 'text'}
+                value={String(value ?? '')}
+                min={field.min}
+                max={field.max}
+                maxLength={field.maxLength}
+                minLength={field.minLength}
+                pattern={field.pattern}
+                step={field.type === 'number' ? 1 : undefined}
+                onChange={(event) => update(event.target.value)}
+              />
+            )}
+          </>
+        )}
+        {field.hint && (
+          <p className="admin-hint" id={`${fieldId}-hint`}>
+            {field.hint}
+          </p>
+        )}
+      </div>
+    );
+  };
+  // Champs dans l’ordre, ceux d’une même section réunis à la place du premier d’entre eux.
+  const layout: (FormField | { group: string; fields: FormField[] })[] = [];
+  for (const field of fields) {
+    if (!field.group) layout.push(field);
+    else if (!layout.some((item) => !('name' in item) && item.group === field.group))
+      layout.push({
+        group: field.group,
+        fields: fields.filter((item) => item.group === field.group),
+      });
+  }
   return (
     <form
       className={`admin-form${markRequired ? ' mark-required' : ''}`}
@@ -273,169 +464,16 @@ export function EntityForm({
         <p className="admin-hint">Les champs marqués d’un astérisque (*) sont obligatoires.</p>
       )}
       <fieldset disabled={request.pending} className="admin-fields">
-        {fields.map((field) => {
-          if (field.visibleWhen && values[field.visibleWhen] !== true) return null;
-          if (field.hiddenWhen && values[field.hiddenWhen] === true) return null;
-          const fieldId = `${id}-${field.name}`;
-          const required = field.required || !!field.requiredWhen?.(values);
-          const common = {
-            id: fieldId,
-            name: field.name,
-            disabled: field.disabled,
-            required: field.required,
-            'aria-required': required || undefined,
-            'aria-describedby': field.hint ? `${fieldId}-hint` : undefined,
-          };
-          const value = values[field.name];
-          const update = (next: string | boolean | string[]) =>
-            setValues((previous) =>
-              followers(fields, previous, { ...previous, [field.name]: next }, field.name),
-            );
-          if (field.type === 'custom') return <div key={field.name}>{field.render?.(values)}</div>;
-          if (field.type === 'groups')
-            return (
-              <GroupChoices
-                key={field.name}
-                field={field}
-                values={values}
-                onChange={(name, next) => setValues((previous) => ({ ...previous, [name]: next }))}
-              />
-            );
-          if (field.type === 'choices')
-            return (
-              <fieldset className="admin-choice-group" key={field.name}>
-                <legend>{field.label}</legend>
-                {field.all && field.options && field.options.length > 1 && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={
-                        Array.isArray(value) &&
-                        field.options.every((option) => value.includes(option.value))
-                      }
-                      onChange={(event) =>
-                        update(
-                          event.target.checked
-                            ? (field.options ?? []).map((option) => option.value)
-                            : [],
-                        )
-                      }
-                    />
-                    Tous
-                  </label>
-                )}
-                {field.options?.map((option) => (
-                  <label
-                    key={option.value}
-                    className={option.highlight ? 'option-highlight' : undefined}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Array.isArray(value) && value.includes(option.value)}
-                      onChange={(event) =>
-                        update(
-                          event.target.checked
-                            ? [...(Array.isArray(value) ? value : []), option.value]
-                            : (Array.isArray(value) ? value : []).filter(
-                                (item) => item !== option.value,
-                              ),
-                        )
-                      }
-                    />
-                    {option.label}
-                  </label>
-                ))}
-                {field.hint && <p className="admin-hint">{field.hint}</p>}
-              </fieldset>
-            );
-          return (
-            <div
-              className={`admin-field${field.type === 'checkbox' ? ' check-field' : ''}${required ? ' required' : ''}`}
-              key={field.name}
-            >
-              {field.type === 'checkbox' ? (
-                <label htmlFor={fieldId}>
-                  <input
-                    {...common}
-                    type="checkbox"
-                    checked={value === true}
-                    onChange={(event) => update(event.target.checked)}
-                  />
-                  {field.label}
-                </label>
-              ) : field.type === 'datetime-fr' ? (
-                <FrenchDateTimeField
-                  id={fieldId}
-                  label={field.label}
-                  value={String(value ?? '')}
-                  onChange={update}
-                  required={field.required}
-                  disabled={field.disabled}
-                  describedBy={common['aria-describedby']}
-                />
-              ) : field.type === 'date' ? (
-                <FrenchDateField
-                  id={fieldId}
-                  label={field.label}
-                  value={String(value ?? '')}
-                  onChange={update}
-                  required={field.required}
-                  disabled={field.disabled}
-                  describedBy={common['aria-describedby']}
-                />
-              ) : field.type === 'time' ? (
-                <FrenchTimeField
-                  id={fieldId}
-                  label={field.label}
-                  value={String(value ?? '')}
-                  onChange={update}
-                  required={field.required}
-                  disabled={field.disabled}
-                  describedBy={common['aria-describedby']}
-                />
-              ) : (
-                <>
-                  <label htmlFor={fieldId}>{field.label}</label>
-                  {field.type === 'select' ? (
-                    <select
-                      {...common}
-                      value={String(value ?? '')}
-                      onChange={(event) => update(event.target.value)}
-                    >
-                      <option value="">Choisir…</option>
-                      <SelectOptions options={field.options ?? []} />
-                    </select>
-                  ) : field.type === 'textarea' ? (
-                    <textarea
-                      {...common}
-                      value={String(value ?? '')}
-                      maxLength={field.maxLength}
-                      onChange={(event) => update(event.target.value)}
-                    />
-                  ) : (
-                    <input
-                      {...common}
-                      type={field.type ?? 'text'}
-                      value={String(value ?? '')}
-                      min={field.min}
-                      max={field.max}
-                      maxLength={field.maxLength}
-                      minLength={field.minLength}
-                      pattern={field.pattern}
-                      step={field.type === 'number' ? 1 : undefined}
-                      onChange={(event) => update(event.target.value)}
-                    />
-                  )}
-                </>
-              )}
-              {field.hint && (
-                <p className="admin-hint" id={`${fieldId}-hint`}>
-                  {field.hint}
-                </p>
-              )}
-            </div>
-          );
-        })}
+        {layout.map((item) =>
+          'name' in item ? (
+            renderField(item)
+          ) : (
+            <details className="admin-form-section" key={`group:${item.group}`}>
+              <summary>{item.group}</summary>
+              <div className="admin-form-section-body">{item.fields.map(renderField)}</div>
+            </details>
+          ),
+        )}
         {typeof children === 'function' ? children(values) : children}
       </fieldset>
       <ErrorNotice message={request.error} />

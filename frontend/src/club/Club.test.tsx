@@ -94,11 +94,20 @@ it('un administrateur crée une série et peut forcer explicitement un dépassem
   };
   open('/app/planning');
   await userEvent.click(await screen.findByRole('button', { name: 'Nouvel événement' }));
+  // Formulaire simplifié : d’abord ponctuel ou récurrent, référents et inscriptions repliés.
+  const frequency = screen.getByRole('group', { name: 'Fréquence' });
+  expect(within(frequency).getByLabelText('Ponctuel')).toBeChecked();
+  for (const name of ['Référents', 'Inscriptions']) {
+    const section = screen.getByText(name, { selector: 'summary' }).closest('details')!;
+    expect(section).not.toHaveAttribute('open');
+  }
+  expect(screen.getByLabelText('Nombre maximal d’inscrits').closest('details')).not.toBeNull();
+  expect(screen.getByLabelText('Terrains occupés').closest('details')).toBeNull();
   await userEvent.type(screen.getByLabelText('Titre'), 'Entraînement compétition');
   await userEvent.click(within(screen.getByRole('group', { name: 'Sections et équipes organisatrices' })).getByLabelText('Loisir'));
   await userEvent.selectOptions(screen.getByLabelText('Gymnase du club'), 'g1');
   expect(screen.queryByLabelText('Fin de la récurrence')).not.toBeInTheDocument();
-  await userEvent.click(screen.getByLabelText('Répéter chaque semaine'));
+  await userEvent.click(screen.getByLabelText('Récurrent'));
   // Récurrence cochée : les dates laissent place aux jours et aux heures.
   expect(screen.queryByLabelText('Début', { exact: true })).not.toBeInTheDocument();
   expect(screen.getByLabelText('Fin de la récurrence')).toHaveValue(nextJuly31().split('-').reverse().join('/'));
@@ -342,7 +351,7 @@ it('un administrateur crée un entraînement les mardis et jeudis jusqu’à la 
   await userEvent.click(await screen.findByRole('button', { name: 'Nouvel événement' }));
   await userEvent.type(screen.getByLabelText('Titre'), 'Entraînement loisir');
   await userEvent.click(within(screen.getByRole('group', { name: 'Sections et équipes organisatrices' })).getByLabelText('Loisir'));
-  await userEvent.click(screen.getByLabelText('Répéter chaque semaine'));
+  await userEvent.click(screen.getByLabelText('Récurrent'));
   const days = screen.getByRole('group', { name: 'Jours de répétition' });
   await userEvent.click(within(days).getByLabelText('Jeudi'));
   await userEvent.click(within(days).getByLabelText('Mardi'));

@@ -86,6 +86,12 @@ export const release: Release = {
     },
     {
       kind: 'feature',
+      title: 'Création d’événement simplifiée',
+      text: 'Choisissez d’abord un événement ponctuel ou récurrent : seuls les champs utiles s’affichent. Les inscriptions et les référents se règlent dans des sections repliées.',
+      link: { to: '/app/planning', label: 'Voir le planning' },
+    },
+    {
+      kind: 'feature',
       title: 'Résultats à la source',
       text: 'Dans Résultats des équipes, « Voir sur la FFVB » ouvre la page officielle d’où viennent le classement et les matchs de l’équipe.',
       link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },
