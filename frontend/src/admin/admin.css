@@ -330,33 +330,37 @@
   color: #354d60;
   font-weight: 600;
 }
-.admin-datetime-fr,
-.admin-datetime-controls label {
+.admin-datetime-fr {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
-.admin-datetime-controls {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(64px, auto) minmax(64px, auto);
+/* Heure et minutes, sous les jours du calendrier d’un champ date et heure. */
+.french-calendar-time {
+  display: flex;
+  align-items: flex-end;
   gap: 8px;
+  margin: 4px 0 10px;
+  padding-top: 10px;
+  border-top: 1px solid #eef2f5;
 }
-.admin-datetime-controls span {
+.french-calendar-time label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
   color: #354d60;
   font-size: 12px;
+  font-weight: 600;
 }
-.admin-datetime-controls input,
-.admin-datetime-controls select {
+.french-calendar-time > span {
+  padding-bottom: 12px;
+  color: #5b7183;
+}
+.french-calendar-time select {
   width: 100%;
-}
-@media (max-width: 600px) {
-  .admin-datetime-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .admin-datetime-calendar {
-    grid-column: 1 / -1;
-  }
+  min-height: 40px;
 }
 .administration input:not([type='checkbox']),
 .administration select,
@@ -764,6 +768,13 @@
 }
 .admin-date-controls > input {
   flex: 1;
+  min-width: 0;
+}
+/* Bouton du calendrier, sur la ligne de la saisie : une icône, carrée. */
+.admin-date-controls .french-calendar-toggle {
+  width: 44px;
+  padding: 0;
+  font-size: 18px;
 }
 .french-calendar {
   position: relative;
@@ -854,6 +865,11 @@
   padding: 0 10px;
   color: #354d60;
   font-weight: 600;
+}
+.french-calendar-panel .french-calendar-done {
+  border-color: #263f53;
+  background: #263f53;
+  color: #fff;
 }
 .admin-groups .admin-group {
   border-top: 1px solid #eef2f5;

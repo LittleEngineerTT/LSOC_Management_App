@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 const months = [
   'janvier',
@@ -51,6 +51,8 @@ export function FrenchCalendar({
   value,
   onChange,
   disabled,
+  withTime,
+  children,
 }: {
   /** Nom du champ, pour les libellés accessibles. */
   label: string;
@@ -58,6 +60,10 @@ export function FrenchCalendar({
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  /** Date et heure : le calendrier reste ouvert au choix du jour et se ferme sur « Valider ». */
+  withTime?: boolean;
+  /** Contenu ajouté sous les jours : le choix de l’heure. */
+  children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const today = localToday();
@@ -93,6 +99,12 @@ export function FrenchCalendar({
     toggle.current?.focus();
   }
 
+  // Jour choisi : appliqué aussitôt ; avec l’heure, le calendrier reste ouvert.
+  function pick(next: string) {
+    if (withTime) onChange(next);
+    else close(next);
+  }
+
   function move(step: number) {
     setShown(({ year, month }) => {
       const index = year * 12 + month + step;
@@ -117,12 +129,13 @@ export function FrenchCalendar({
         type="button"
         className="french-calendar-toggle"
         disabled={disabled}
-        aria-label={`Choisir la date de ${label}`}
+        aria-label={`Choisir la date ${withTime ? 'et l’heure ' : ''}de ${label}`}
+        title={withTime ? 'Choisir la date et l’heure' : 'Choisir une date'}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => (open ? close() : show())}
       >
-        <span aria-hidden="true">📅</span> Choisir une date
+        <span aria-hidden="true">📅</span>
       </button>
       {open && (
         <div className="french-calendar-panel" role="dialog" aria-labelledby={titleId}>
@@ -162,7 +175,7 @@ export function FrenchCalendar({
                           aria-current={
                             iso(shown.year, shown.month, day) === today ? 'date' : undefined
                           }
-                          onClick={() => close(iso(shown.year, shown.month, day))}
+                          onClick={() => pick(iso(shown.year, shown.month, day))}
                         >
                           {day}
                         </button>
@@ -173,13 +186,19 @@ export function FrenchCalendar({
               ))}
             </tbody>
           </table>
+          {children}
           <div className="french-calendar-footer">
             <button type="button" onClick={() => close('')}>
               Effacer
             </button>
-            <button type="button" onClick={() => close(today)}>
+            <button type="button" onClick={() => pick(today)}>
               Aujourd’hui
             </button>
+            {withTime && (
+              <button type="button" className="french-calendar-done" onClick={() => close()}>
+                Valider
+              </button>
+            )}
           </div>
         </div>
       )}

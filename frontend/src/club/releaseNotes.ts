@@ -92,6 +92,11 @@ export const release: Release = {
     },
     {
       kind: 'feature',
+      title: 'Date et heure en un seul choix',
+      text: 'Le bouton 📅, à côté de la saisie, ouvre un calendrier où choisir le jour puis l’heure. On peut aussi taper directement « 20/10/2026 18:30 ».',
+    },
+    {
+      kind: 'feature',
       title: 'Résultats à la source',
       text: 'Dans Résultats des équipes, « Voir sur la FFVB » ouvre la page officielle d’où viennent le classement et les matchs de l’équipe.',
       link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },

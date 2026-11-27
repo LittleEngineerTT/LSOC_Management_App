@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const frenchMonths = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-/** Choisit une date dans le calendrier français (bouton « Choisir la date de … »), quel que soit le mois affiché à l’ouverture. */
+/** Choisit une date dans le calendrier français (bouton « Choisir la date de … », ou « Choisir la date et l’heure de … »), quel que soit le mois affiché à l’ouverture ; le calendrier d’un champ date et heure reste ouvert sur le choix de l’heure. */
 async function pickDate(page: Page, label: string, iso: string) {
   const [year, month, day] = iso.split('-').map(Number) as [number, number, number];
-  await page.getByRole('button', { name: `Choisir la date de ${label}`, exact: true }).click();
+  await page.getByRole('button', { name: new RegExp(`^Choisir la date (et l’heure )?de ${label}$`) }).click();
   const panel = page.getByRole('dialog').filter({ has: page.getByRole('grid') });
   const target = year * 12 + month - 1;
   for (let step = 0; step < 240; step += 1) {
@@ -19,6 +19,15 @@ async function pickDate(page: Page, label: string, iso: string) {
     await expect(title).not.toHaveText(current);
   }
   await panel.getByRole('button', { name: new RegExp(`^\\S+ ${day} ${frenchMonths[month - 1]} ${year}$`) }).click();
+}
+
+/** Date puis heure d’un champ date et heure, dans son calendrier, refermé par « Valider ». */
+async function pickDateTime(page: Page, label: string, iso: string, hour: string, minute: string) {
+  await pickDate(page, label, iso);
+  const panel = page.getByRole('dialog').filter({ has: page.getByRole('grid') });
+  await panel.getByLabel(`Heure de ${label}`, { exact: true }).selectOption(hour);
+  await panel.getByLabel(`Minutes de ${label}`, { exact: true }).selectOption(minute);
+  await panel.getByRole('button', { name: 'Valider', exact: true }).click();
 }
 
 type Row = Record<string, unknown>;
@@ -74,15 +83,12 @@ test('les calendriers Début et Fin d’une indisponibilité : date française e
   await page.getByRole('button', { name: 'Ajouter une indisponibilité' }).click();
   await page.getByLabel('Motif', { exact: true }).fill('Travaux');
   await page.getByLabel('Gymnase', { exact: true }).selectOption('g');
-  await pickDate(page, 'Début', '2026-10-20');
-  await expect(page.getByLabel('Début (Europe/Paris)', { exact: true })).toHaveValue('20/10/2026');
-  await page.getByLabel('Heure de Début', { exact: true }).selectOption('19');
-  await page.getByLabel('Minutes de Début', { exact: true }).selectOption('45');
-  await pickDate(page, 'Fin', '2026-10-20');
-  await expect(page.getByLabel('Fin (Europe/Paris)', { exact: true })).toHaveValue('20/10/2026');
-  await page.getByLabel('Heure de Fin', { exact: true }).selectOption('21');
+  // Date et heure dans le même calendrier ; la saisie affiche les deux.
+  await pickDateTime(page, 'Début', '2026-10-20', '19', '45');
+  await expect(page.getByLabel('Début (Europe/Paris)', { exact: true })).toHaveValue('20/10/2026 19:45');
   // La fin reprend les minutes du début : on les remet à zéro.
-  await page.getByLabel('Minutes de Fin', { exact: true }).selectOption('00');
+  await pickDateTime(page, 'Fin', '2026-10-20', '21', '00');
+  await expect(page.getByLabel('Fin (Europe/Paris)', { exact: true })).toHaveValue('20/10/2026 21:00');
   await page.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Travaux' })).toBeVisible();
   expect(calls.find((item) => item.path === '/availability-blocks' && item.method === 'POST')?.body).toMatchObject({ starts_at: '2026-10-20T17:45:00.000Z', ends_at: '2026-10-20T19:00:00.000Z' });
@@ -124,7 +130,7 @@ test('calendrier et formulaire des bornes restent utilisables de 320 à 2560 px'
     }
     await page.goto('/app/administration?tab=blocks');
     await page.getByRole('button', { name: 'Ajouter une indisponibilité' }).click();
-    await expect(page.getByLabel('Heure de Début', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choisir la date et l’heure de Début', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Bornes ${width}px`).toBe(true);
   }
   for (const [device, viewport] of [['desktop', {width:1440,height:900}], ['mobile', {width:390,height:844}]] as const) {

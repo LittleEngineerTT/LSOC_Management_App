@@ -19,18 +19,25 @@ it('décale une date et heure ou une heure seule', () => {
 
 it('propose la fin deux heures après le début tant qu’elle n’a pas été choisie', async () => {
   render(<EntityForm title="Événement" fields={schedule} initial={{ starts_at: '', ends_at: '', note: '' }} onSave={vi.fn()} markRequired />);
+  // Heure choisie dans le calendrier du champ, ouvert à côté de la saisie.
+  const hour = async (label: string, value: string) => {
+    await userEvent.click(screen.getByRole('button', { name: `Choisir la date et l’heure de ${label}` }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.selectOptions(within(dialog).getByLabelText(`Heure de ${label}`), value);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Valider' }));
+  };
   await userEvent.type(screen.getByLabelText('Début'), '20/10/2026');
-  await userEvent.selectOptions(screen.getByLabelText('Heure de Début'), '18');
-  expect(screen.getByLabelText('Fin')).toHaveValue('20/10/2026');
-  expect(screen.getByLabelText('Heure de Fin')).toHaveValue('20');
+  await hour('Début', '18');
+  expect(screen.getByLabelText('Fin')).toHaveValue('20/10/2026 20:00');
   // L’heure de début change : la fin proposée suit.
-  await userEvent.selectOptions(screen.getByLabelText('Heure de Début'), '19');
-  expect(screen.getByLabelText('Heure de Fin')).toHaveValue('21');
+  await hour('Début', '19');
+  expect(screen.getByLabelText('Fin')).toHaveValue('20/10/2026 21:00');
   // Une fin choisie à la main n’est plus modifiée.
-  await userEvent.selectOptions(screen.getByLabelText('Heure de Fin'), '22');
-  await userEvent.selectOptions(screen.getByLabelText('Heure de Début'), '17');
-  expect(screen.getByLabelText('Heure de Fin')).toHaveValue('22');
+  await hour('Fin', '22');
+  await hour('Début', '17');
+  expect(screen.getByLabelText('Fin')).toHaveValue('20/10/2026 22:00');
 });
+
 
 it('marque d’un astérisque les champs obligatoires sur demande', () => {
   const { container } = render(<EntityForm title="Événement" fields={schedule} initial={{}} onSave={vi.fn()} markRequired />);
