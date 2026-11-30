@@ -4,14 +4,12 @@ import { Icon } from '../auth/components';
 
 const tabs = [
   { id: 'club', title: 'Planning du club' },
-  { id: 'gymnases', title: 'Planning des gymnases' },
   // Recherche de créneau : un onglet loupe, réservé aux adhérents connectés.
   { id: 'recherche', title: 'Recherche de créneau' },
 ] as const;
 type Tab = (typeof tabs)[number]['id'];
 
-// Paramètres communs aux deux onglets, conservés en passant de l’un à l’autre : la période
-// affichée et le gymnase (filtre du planning du club, gymnase choisi dans celui des gymnases).
+// Paramètres conservés en passant d’un onglet à l’autre : la période affichée et le gymnase.
 const shared = ['semaine', 'vue', 'jour', 'gymnase'];
 
 function tabLink(search: URLSearchParams, tab: Tab): string {
@@ -24,22 +22,22 @@ function tabLink(search: URLSearchParams, tab: Tab): string {
   return `?${next.toString()}`;
 }
 
-/** Application « Planning » : le planning du club et celui des gymnases, chacun dans son
- * onglet (`?onglet=`). Les pages diffèrent pour un adhérent et pour un invité, qui ne voit
- * que les matchs FFVB. */
+/** Application « Planning » : le planning du club, dont le filtre Gymnase affiche l’occupation
+ * des terrains, et la recherche de créneau (`?onglet=`) pour les administrateurs. Les pages
+ * diffèrent pour un adhérent et pour un invité, qui ne voit que les matchs FFVB. */
 export function PlanningApp({
   club,
-  gyms,
   finder,
 }: {
   club: ReactNode;
-  gyms: ReactNode;
   /** Recherche de créneau ; absente pour un invité. */
   finder?: ReactNode;
 }) {
   const [search] = useSearchParams();
   const visible = tabs.filter((item) => item.id !== 'recherche' || finder);
   const tab: Tab = visible.find((item) => item.id === search.get('onglet'))?.id ?? tabs[0].id;
+  // Un seul onglet : pas de barre d’onglets.
+  if (visible.length < 2) return <>{club}</>;
   return (
     <>
       <nav className="admin-tabs" aria-label="Planning">
@@ -58,7 +56,6 @@ export function PlanningApp({
       </nav>
       <div key={tab}>
         {tab === 'club' && club}
-        {tab === 'gymnases' && gyms}
         {tab === 'recherche' && finder}
       </div>
     </>

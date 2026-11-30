@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLoad } from '../admin/data';
 import type { Event, Registration } from '../admin/types';
 import { LoadState, Notice, PanelHeading } from '../admin/ui';
@@ -15,10 +15,12 @@ import { CoachEventRequests } from './CoachEventRequests';
 import { AWAY, concernsTeam } from './events';
 import { EventProposalForm, useCoachedTeams } from './EventProposalForm';
 import { MyRequests } from './MyRequests';
+import { GymCalendarLegend } from './GymAvailabilityCalendar';
+import { GymOccupancy } from './GymOccupancy';
 import { TeamOptions } from './teamOrder';
 import type { SlotPreset } from './schedule';
 
-/** Navigation par semaine, partagée par le planning et les gymnases. */
+/** Navigation par semaine. */
 export function WeekNavigation({ monday }: { monday: string }) {
   const [, setSearch] = useSearchParams();
   const go = (day: string) =>
@@ -62,6 +64,8 @@ export function PlanningPage() {
   const { selected } = useSelectedDay(days, anchor);
   const section = search.get('section') ?? '';
   const gym = search.get('gymnase') ?? '';
+  // Un gymnase du club choisi : le planning montre l’occupation de ses terrains.
+  const selectedGym = gymnasiums.find((item) => item.id === gym);
   // Les équipes proposées suivent la section choisie ; une équipe inconnue est ignorée.
   const teamChoices = teams.filter((item) => !section || item.section_id === section);
   const team = teamChoices.some((item) => item.id === search.get('equipe'))
@@ -165,9 +169,18 @@ export function PlanningPage() {
     <>
       <PanelHeading
         title="Planning du club"
-        description="Entraînements, matchs et activités des sections en calendrier."
+        description={
+          selectedGym
+            ? `Occupation des terrains et disponibilités du gymnase ${selectedGym.name}, créneau par créneau.`
+            : 'Entraînements, matchs et activités des sections en calendrier.'
+        }
       >
         {wide && exporter}
+        {admin && selectedGym && (
+          <Link className="admin-button" to="/app/administration?tab=blocks">
+            Gérer les indisponibilités
+          </Link>
+        )}
         {admin && (
           <button
             className="admin-button primary"
@@ -283,11 +296,21 @@ export function PlanningPage() {
           Afficher les annulations
         </label>
       </div>
-      <CalendarLegend />
+      {selectedGym ? <GymCalendarLegend mode={mode} /> : <CalendarLegend />}
       <CalendarNavigation mode={mode} anchor={anchor} actions={!wide && exporter} />
       <LoadState result={result} />
       {mine && <LoadState result={registrations} />}
-      {visible && (
+      {visible && selectedGym && (
+        <GymOccupancy
+          gym={selectedGym}
+          events={visible}
+          revision={result.data}
+          days={days}
+          mode={mode}
+          anchor={anchor}
+        />
+      )}
+      {visible && !selectedGym && (
         <CalendarView
           events={visible}
           days={days}

@@ -10,8 +10,7 @@ import { ProfilePage } from './ProfilePage';
 import { NotificationsPanel } from './NotificationsPanel';
 import { CountBadge, PendingDot, UnreadProvider, useUnread } from './unread';
 import { ClubProvider, GuestClubProvider, useClub } from '../club/context';
-import { GuestGymnasiums, GuestHome, GuestPlanning } from '../club/GuestPages';
-import { GymnasiumsPage } from '../club/GymnasiumsPage';
+import { GuestHome, GuestPlanning } from '../club/GuestPages';
 import { PlanningPage } from '../club/PlanningPage';
 import { HomePage } from '../club/HomePage';
 import { PlanningApp } from '../club/PlanningApp';
@@ -63,10 +62,10 @@ export function AppShell() {
   const session = useSession();
   const location = useLocation();
   const section = sectionTitles[location.pathname];
-  // Ancienne application « Gymnases », devenue un onglet du Planning : favoris et liens conservés.
+  // Ancienne application « Gymnases », devenue le filtre Gymnase du Planning : favoris conservés.
   if (location.pathname === GYMNASIUMS_PATH) {
     const search = new URLSearchParams(location.search);
-    search.set('onglet', 'gymnases');
+    search.delete('onglet');
     return <Navigate to={`/app/planning?${search.toString()}`} replace />;
   }
   // Ancienne application « Mon planning », devenue un filtre du Planning.
@@ -355,9 +354,7 @@ function Workspace({ account, section }: { account: Account | null; section: str
           {!account && (
             <GuestClubProvider>
               {section === 'Accueil' && <GuestHome />}
-              {section === 'Planning' && (
-                <PlanningApp club={<GuestPlanning />} gyms={<GuestGymnasiums />} />
-              )}
+              {section === 'Planning' && <PlanningApp club={<GuestPlanning />} />}
               {section === 'Notre club' && <OurClubPage />}
               {section === 'Contact' && <ContactPage />}
             </GuestClubProvider>
@@ -380,11 +377,7 @@ function ClubPage({ section }: { section: string }) {
     <>
       {section === 'Accueil' && <HomePage />}
       {section === 'Planning' && (
-        <PlanningApp
-          club={<PlanningPage />}
-          gyms={<GymnasiumsPage />}
-          finder={admin ? <SlotFinder /> : undefined}
-        />
+        <PlanningApp club={<PlanningPage />} finder={admin ? <SlotFinder /> : undefined} />
       )}
       {section === 'Messagerie' && <MessagingPage />}
       {section === 'Mes équipes' && <MyTeamsPage />}

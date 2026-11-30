@@ -100,20 +100,16 @@ it('ouvre directement le planning des matchs en invité', async () => {
   expect(await screen.findByRole('region', { name: 'Calendrier de la semaine' })).toBeInTheDocument();
 });
 
-it('montre à un invité le planning des gymnases avec les seuls matchs FFVB', async () => {
-  // L’ancienne adresse de l’application Gymnases ouvre l’onglet du Planning.
-  const fetchMock = open('/app/gymnases?semaine=2099-10-12');
-  expect(await screen.findByRole('heading', { name: 'Planning des gymnases' })).toBeInTheDocument();
-  const tabs = screen.getByRole('navigation', { name: 'Planning' });
-  expect(within(tabs).getByRole('link', { name: 'Planning des gymnases' })).toHaveAttribute('aria-current', 'page');
-  const picker = screen.getByRole('navigation', { name: 'Gymnases' });
-  expect(within(picker).getByRole('link', { name: 'Ambroise Paré' })).toHaveAttribute('aria-current', 'page');
+it('montre à un invité les seuls matchs FFVB du gymnase choisi dans le filtre', async () => {
+  // L’ancienne adresse de l’application Gymnases ouvre le Planning, gymnase choisi conservé.
+  const fetchMock = open('/app/gymnases?semaine=2099-10-12&gymnase=g1');
+  expect(await screen.findByRole('heading', { name: 'Matchs FFVB du club' })).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Planning des gymnases' })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Gymnase')).toHaveValue('g1');
   const calendar = await screen.findByRole('region', { name: 'Calendrier de la semaine' });
   expect(await within(calendar).findByRole('link', { name: /LSO Colombes – Paris/ })).toBeInTheDocument();
   const paths = fetchMock.mock.calls.map(([input]) => new URL(String(input), 'http://localhost').pathname);
   expect(paths.filter((path) => !path.endsWith('/auth/me')).every((path) => path.startsWith('/api/v1/public/'))).toBe(true);
-  // Retour au planning du club, sur la même semaine.
-  expect(within(tabs).getByRole('link', { name: 'Planning du club' })).toHaveAttribute('href', '/app/planning?semaine=2099-10-12&onglet=club');
 });
 
 it('laisse un invité envoyer une demande de contact aux administrateurs', async () => {

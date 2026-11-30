@@ -126,10 +126,8 @@ test('menu mobile repliable et navigation entre applications', async ({ page }) 
   await expect(page.getByRole('navigation', { name: 'Applications' })).not.toBeVisible();
   await page.getByRole('button', { name: 'Ouvrir les applications' }).click();
   await page.getByRole('link', { name: 'Planning', exact: true }).click();
-  await page.getByRole('link', { name: 'Planning des gymnases' }).click();
-  await expect(page.getByRole('heading', { name: 'Planning des gymnases' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Planning du club' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Applications' })).not.toBeVisible();
-  await expect(page.getByText('Aucun gymnase n’est encore configuré.')).toBeVisible();
 });
 
 test('aucun débordement aux résolutions courantes et captures', async ({ page }, testInfo) => {

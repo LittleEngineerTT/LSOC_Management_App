@@ -175,17 +175,17 @@ it('la messagerie marque toutes les questions comme lues', async () => {
 
 it('les gymnases signalent un dépassement et mes équipes présentent mon rôle', async () => {
   routes['/gymnasiums/g1/availability'] = { gymnasium_id: 'g1', capacity: 3, segments: [{ starts_at: at('18:00'), ends_at: at('19:00'), occupied: 4, available: 0, excess: 1 }] };
-  // L’ancienne adresse de l’application Gymnases ouvre l’onglet du Planning.
-  open('/app/gymnases');
+  // L’ancienne adresse de l’application Gymnases ouvre le Planning, gymnase choisi conservé.
+  open('/app/gymnases?gymnase=g1');
   // Le jour du créneau est parfois aujourd’hui : il paraît alors aussi dans la journée sélectionnée.
   expect((await screen.findAllByText('Complet · 1 terrain en excès')).length).toBeGreaterThan(0);
-  const tabs = screen.getByRole('navigation', { name: 'Planning' });
-  expect(within(tabs).getByRole('link', { name: 'Planning des gymnases' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('heading', { name: 'Planning du club' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Gymnase')).toHaveValue('g1');
+  // Un seul onglet pour un adhérent : pas de barre d’onglets.
+  expect(screen.queryByRole('navigation', { name: 'Planning' })).not.toBeInTheDocument();
   expect(within(screen.getByRole('navigation', { name: 'Applications' })).queryByRole('link', { name: 'Gymnases' })).not.toBeInTheDocument();
-  await userEvent.click(within(tabs).getByRole('link', { name: 'Planning du club' }));
-  expect(await screen.findByRole('heading', { name: 'Planning du club' })).toBeInTheDocument();
-  await userEvent.click(within(tabs).getByRole('link', { name: 'Planning des gymnases' }));
-  expect((await screen.findAllByText('Complet · 1 terrain en excès')).length).toBeGreaterThan(0);
+  await userEvent.selectOptions(screen.getByLabelText('Gymnase'), '');
+  await waitFor(() => expect(screen.queryByText('Complet · 1 terrain en excès')).not.toBeInTheDocument());
   await userEvent.click(screen.getByRole('link', { name: 'Mes équipes' }));
   const card = (await screen.findByRole('heading', { name: 'Loisir 1' })).closest('section')!;
   expect(within(card).getByText('Joueur')).toBeInTheDocument();
@@ -1096,9 +1096,9 @@ it('cherche un créneau, garde la recherche dans l’historique et ouvre la cré
   const slots = [{ day: later, gymnasium_id: 'g1', first_start: new Date(`${later}T19:00:00+01:00`).toISOString(), last_start: new Date(`${later}T19:00:00+01:00`).toISOString() }];
   mutation = (path) => (path === '/slot-search' ? reply(slots) : reply({}, 201));
   open('/app/planning');
-  // Onglet loupe, à droite du planning des gymnases.
+  // Onglet loupe, à droite du planning du club.
   const tabs = await screen.findByRole('navigation', { name: 'Planning' });
-  expect(within(tabs).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Planning du club', 'Planning des gymnases', 'Recherche de créneau']);
+  expect(within(tabs).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Planning du club', 'Recherche de créneau']);
   await userEvent.click(within(tabs).getByRole('link', { name: 'Recherche de créneau' }));
   const form = await screen.findByRole('form', { name: 'Recherche de créneau' });
   // Heure en 24 h et minutes au quart d’heure, sans AM/PM.
@@ -1142,7 +1142,9 @@ it('cherche un créneau sur une période choisie', async () => {
 
 it('réserve la recherche de créneau aux administrateurs', async () => {
   open('/app/planning?onglet=recherche');
-  const tabs = await screen.findByRole('navigation', { name: 'Planning' });
-  expect(within(tabs).queryByRole('link', { name: 'Recherche de créneau' })).not.toBeInTheDocument();
+  // Un adhérent n’a que le planning du club : ni barre d’onglets, ni loupe.
+  expect(await screen.findByRole('heading', { name: 'Planning du club' })).toBeInTheDocument();
+  expect(screen.queryByRole('navigation', { name: 'Planning' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Recherche de créneau' })).not.toBeInTheDocument();
   expect(screen.queryByRole('form', { name: 'Recherche de créneau' })).not.toBeInTheDocument();
 });

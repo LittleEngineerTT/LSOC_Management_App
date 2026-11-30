@@ -31,8 +31,8 @@ export const release: Release = {
     {
       kind: 'feature',
       title: 'Planning et gymnases réunis',
-      text: 'L’application Planning regroupe, en deux onglets, le planning du club et celui des gymnases. Sans compte, on y voit les matchs FFVB, aussi gymnase par gymnase.',
-      link: { to: '/app/planning?onglet=gymnases', label: 'Voir le planning des gymnases' },
+      text: 'Le planning des gymnases rejoint celui du club : choisissez un gymnase dans le filtre Gymnase pour voir l’occupation de ses terrains, créneau par créneau. Sans compte, on y voit les matchs FFVB du gymnase.',
+      link: { to: '/app/planning', label: 'Voir le planning' },
     },
     {
       kind: 'feature',

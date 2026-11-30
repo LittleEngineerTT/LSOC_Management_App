@@ -193,31 +193,6 @@
 .club-revision p {
   margin: 0 0 6px;
 }
-.club-gyms {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 0 22px;
-}
-.club-gyms a {
-  display: grid;
-  gap: 3px;
-  min-width: 170px;
-  padding: 14px 16px;
-  border: 1px solid #dce5eb;
-  border-radius: 10px;
-  background: #fff;
-  color: inherit;
-  text-decoration: none;
-}
-.club-gyms a span {
-  color: #64717b;
-  font-size: 12px;
-}
-.club-gyms a.active {
-  border-color: #142c40;
-  box-shadow: inset 0 0 0 1px #142c40;
-}
 .club-occupancy {
   list-style: none;
   padding: 0;
@@ -405,10 +380,6 @@
   }
   .club-summary {
     grid-template-columns: 1fr;
-  }
-  .club-gyms a {
-    flex: 1 1 140px;
-    min-width: 0;
   }
 }
 .club-week .admin-button,

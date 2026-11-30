@@ -15,7 +15,7 @@ beforeAll(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.removeAttribute('open'); } });
 });
 afterAll(() => { Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal'); Reflect.deleteProperty(HTMLDialogElement.prototype, 'close'); });
-function open(path = '/app/planning?onglet=gymnases&semaine=2026-10-12', cancelled = false) {
+function open(path = '/app/planning?gymnase=g1&semaine=2026-10-12', cancelled = false) {
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const url = new URL(String(input), 'http://localhost');
     const name = url.pathname.replace('/api/v1', '');
@@ -70,7 +70,7 @@ it('répartit la capacité et les indisponibilités sur chaque jour avec une fin
 });
 
 it('charge 42 jours au mois et détaille les créneaux du jour choisi', async () => {
-  const fetchMock = open('/app/planning?onglet=gymnases&semaine=2026-10-12&vue=mois');
+  const fetchMock = open('/app/planning?gymnase=g1&semaine=2026-10-12&vue=mois');
   const month = await screen.findByRole('region', { name: 'Calendrier de disponibilité du mois' });
   expect(within(month).getAllByRole('button', { name: /Voir les disponibilités/ })).toHaveLength(42);
   await userEvent.click(within(month).getByRole('button', { name: /Voir les disponibilités du Jeudi 15 octobre/ }));
@@ -84,16 +84,24 @@ it('charge 42 jours au mois et détaille les créneaux du jour choisi', async ()
   })).toBe(true);
 });
 
-it('conserve la vue, la date, le jour et les filtres en changeant de gymnase', async () => {
-  open('/app/planning?onglet=gymnases&gymnase=g1&semaine=2026-10-12&vue=mois&jour=2026-10-15&origine=local&event=e1');
-  const picker = await screen.findByRole('navigation', { name: 'Gymnases' });
-  const next = within(picker).getByRole('link', { name: /Ladoumègue/ });
-  const params = new URLSearchParams(next.getAttribute('href')!.split('?')[1]);
-  expect(Object.fromEntries(params)).toEqual({ onglet: 'gymnases', gymnase: 'g2', semaine: '2026-10-12', vue: 'mois', jour: '2026-10-15', origine: 'local' });
+it('le filtre Gymnase du planning passe à l’occupation des terrains, en gardant la vue et la date', async () => {
+  const fetchMock = open('/app/planning?semaine=2026-10-12&vue=mois&jour=2026-10-15');
+  expect(await screen.findByRole('region', { name: 'Calendrier du mois' })).toBeInTheDocument();
+  // Plus d’onglet « Planning des gymnases » : le gymnase se choisit dans les filtres.
+  expect(screen.queryByRole('link', { name: 'Planning des gymnases' })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Gymnase'), 'g2');
+  expect(await screen.findByRole('region', { name: 'Calendrier de disponibilité du mois' })).toBeInTheDocument();
+  expect(screen.getByText(/Occupation des terrains et disponibilités du gymnase Ladoumègue/)).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Disponibilités du Jeudi 15 octobre' })).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/gymnasiums/g2/availability'))).toBe(true);
+  // « Tous les lieux » : retour au calendrier des événements.
+  await userEvent.selectOptions(screen.getByLabelText('Gymnase'), '');
+  expect(await screen.findByRole('region', { name: 'Calendrier du mois' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Légende des disponibilités')).not.toBeInTheDocument();
 });
 
 it('signale une séance annulée sans recalculer l’occupation renvoyée par le serveur', async () => {
-  open('/app/planning?onglet=gymnases&semaine=2026-10-12&jour=2026-10-14', true);
+  open('/app/planning?gymnase=g1&semaine=2026-10-12&jour=2026-10-14', true);
   const week = await screen.findByRole('region', { name: 'Calendrier de disponibilité de la semaine' });
   const day = within(week).getByRole('region', { name: 'Mercredi 14 octobre' });
   expect(within(day).getByRole('link', { name: /Séance locale.*annulé, sans occupation/ })).toHaveClass('cancelled');
@@ -102,7 +110,7 @@ it('signale une séance annulée sans recalculer l’occupation renvoyée par le
 });
 
 it('la vue mois n’emploie jamais la notion « complet »', async () => {
-  open('/app/planning?onglet=gymnases&semaine=2026-10-12&vue=mois&jour=2026-10-16');
+  open('/app/planning?gymnase=g1&semaine=2026-10-12&vue=mois&jour=2026-10-16');
   const month = await screen.findByRole('region', { name: 'Calendrier de disponibilité du mois' });
   expect(month).not.toHaveTextContent(/complet/i);
   const legend = screen.getByLabelText('Légende des disponibilités');
