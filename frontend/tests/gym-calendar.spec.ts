@@ -55,8 +55,10 @@ test('calendrier des gymnases : créneaux libres, complet, dépassement et déta
   await expect(page).toHaveURL(/vue=mois/);
   await expect(page).toHaveURL(/jour=2026-10-14/);
   await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await expect(page).not.toHaveURL(/event=/);
   // Le gymnase se change dans les filtres du planning, sans perdre la vue ni le jour.
-  await page.getByLabel('Gymnase', { exact: true }).selectOption('g2');
+  // Le libellé englobe la liste : son nom accessible inclut le gymnase choisi (« Gymnase Paré »).
+  await page.getByRole('combobox', { name: /^Gymnase/ }).selectOption('g2');
   await expect(page).toHaveURL(/gymnase=g2/);
   await expect(page).toHaveURL(/vue=mois/);
   await expect(page).toHaveURL(/jour=2026-10-14/);

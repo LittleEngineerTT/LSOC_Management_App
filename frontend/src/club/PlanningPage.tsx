@@ -162,6 +162,8 @@ export function PlanningPage() {
       const next = new URLSearchParams(previous);
       if (value) next.set(name, value);
       else next.delete(name);
+      // Changer de gymnase change de vue : la fiche ouverte se referme.
+      if (name === 'gymnase') next.delete('event');
       return next;
     });
   }
