@@ -159,10 +159,10 @@ const row = (rank: number, team: string, points: number, played: number, won: nu
 const standings = (team_id: string, team_name: string, section_id: string, section_name: string, club_team: string, rows: unknown[], matches: unknown[] = []) => ({
   source_id: `src-${team_id}`, season: '2026/2027', pool: '2FC', title: '2FC - CHAMPIONNAT REGIONAL 2 SENIOR FEMININ : POULE C',
   club_team, team_id, team_name, section_id, section_name, updated_at: rows.length ? '2026-11-05T05:00:00Z' : null, rows, matches,
-  source_url: `https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=LIIDF&poule=2FC&equipe=${team_id}`,
+  source_url: `https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=LIIDF&poule=${team_id}`,
 });
 
-it('présente le classement de chaque équipe, groupé par section, et passe d’une équipe à l’autre', async () => {
+it('présente une section à la fois, avec le classement de chacune de ses équipes', async () => {
   club.standings = [
     standings('t1', 'Senior Féminin 1', 's1', 'Séniors', 'LSO COLOMBES', [
       row(1, 'UGS DRAVEIL JUVISY ATHIS MONTGERON VB - DJAM VB', 9, 3, 3, [2, 1, 0, 0, 0, 0]),
@@ -172,28 +172,32 @@ it('présente le classement de chaque équipe, groupé par section, et passe d�
     standings('t5', 'M18 F', 's2', 'Jeunes', 'LSO COLOMBES', []),
   ];
   render(<MemoryRouter initialEntries={['/?onglet=resultats']}><OurClubPage pages={pages} /></MemoryRouter>);
-  const seniors = await screen.findByRole('region', { name: 'Séniors' });
+  // Sections dans l’ordre alphabétique ; la première est affichée, seule.
+  const switcher = await screen.findByRole('navigation', { name: 'Sections' });
+  expect(within(switcher).getAllByRole('link').map((link) => link.textContent)).toEqual(['Jeunes', 'Séniors']);
+  expect(within(switcher).getByRole('link', { name: 'Jeunes' })).toHaveAttribute('aria-current', 'page');
   const jeunes = screen.getByRole('region', { name: 'Jeunes' });
-  // Sections dans l’ordre alphabétique.
-  expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Jeunes', 'Séniors']);
-  const switcher = within(seniors).getByRole('navigation', { name: 'Équipes Séniors' });
-  expect(within(switcher).getByRole('button', { name: 'Senior Féminin 1' })).toHaveAttribute('aria-pressed', 'true');
-  const table = within(seniors).getByRole('table', { name: 'Classement Senior Féminin 1' });
+  expect(within(jeunes).getByRole('region', { name: 'M18 F' })).toHaveTextContent('Classement pas encore disponible.');
+  expect(screen.queryByRole('region', { name: 'Séniors' })).not.toBeInTheDocument();
+  await userEvent.click(within(switcher).getByRole('link', { name: 'Séniors' }));
+  const seniors = await screen.findByRole('region', { name: 'Séniors' });
+  expect(screen.queryByRole('region', { name: 'Jeunes' })).not.toBeInTheDocument();
+  // Toutes les équipes de la section, chacune avec son classement.
+  expect(within(seniors).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual(['Senior Féminin 1', 'Senior Féminin 2']);
+  const first = within(seniors).getByRole('region', { name: 'Senior Féminin 1' });
+  const table = within(first).getByRole('table', { name: 'Classement Senior Féminin 1' });
   expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['#', 'Équipe', 'Pts', 'J', 'G', 'P', '3-0', '3-1', '3-2', '2-3', '1-3', '0-3']);
   const [, , own] = within(table).getAllByRole('row');
   expect(own).toHaveAttribute('aria-current', 'true');
   expect(within(own!).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['5', '5', '3', '2', '1', '–', '1', '1', '–', '1', '–']);
-  expect(seniors).toHaveTextContent('saison 2026/2027 · mis à jour le');
+  expect(first).toHaveTextContent('saison 2026/2027 · mis à jour le');
   // Lien vers la page FFVB de la source, dans un nouvel onglet.
-  const ffvb = within(seniors).getByRole('link', { name: 'Voir sur la FFVB : Senior Féminin 1 (nouvel onglet)' });
-  expect(ffvb).toHaveAttribute('href', 'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=LIIDF&poule=2FC&equipe=t1');
+  const ffvb = within(first).getByRole('link', { name: 'Voir sur la FFVB : Senior Féminin 1 (nouvel onglet)' });
+  expect(ffvb).toHaveAttribute('href', 'https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=LIIDF&poule=t1');
   expect(ffvb).toHaveAttribute('target', '_blank');
-  await userEvent.click(within(switcher).getByRole('button', { name: 'Senior Féminin 2' }));
-  expect(within(seniors).getByRole('table', { name: 'Classement Senior Féminin 2' })).toBeInTheDocument();
-  expect(within(seniors).getByRole('link', { name: 'Voir sur la FFVB : Senior Féminin 2 (nouvel onglet)' })).toHaveAttribute('href', expect.stringContaining('equipe=t2'));
-  // Une seule équipe : pas de choix ; pas encore relevé : annoncé.
-  expect(within(jeunes).queryByRole('navigation')).not.toBeInTheDocument();
-  expect(jeunes).toHaveTextContent('Classement pas encore disponible.');
+  const second = within(seniors).getByRole('region', { name: 'Senior Féminin 2' });
+  expect(within(second).getByRole('table', { name: 'Classement Senior Féminin 2' })).toBeInTheDocument();
+  expect(within(second).getByRole('link', { name: 'Voir sur la FFVB : Senior Féminin 2 (nouvel onglet)' })).toHaveAttribute('href', expect.stringContaining('poule=t2'));
 });
 
 it('ouvre le classement de l’équipe de l’adresse et annonce l’absence de source', async () => {
@@ -219,39 +223,40 @@ it('liste sous le classement les matchs à venir puis les matchs joués, avec he
     ]),
   ];
   render(<MemoryRouter initialEntries={['/?onglet=resultats']}><OurClubPage pages={pages} /></MemoryRouter>);
-  const upcoming = await screen.findByRole('region', { name: 'Matchs à venir' });
+  const upcoming = await screen.findByRole('region', { name: 'Matchs à venir · Senior Féminin 1' });
   const [next, later] = within(upcoming).getAllByRole('listitem');
   expect(next).toHaveTextContent('15:00');
   expect(next).toHaveTextContent('BUSSY VOLLEY / LSO COLOMBES');
   expect(next).toHaveTextContent('Extérieur');
   expect(next).toHaveTextContent('Lieu : COMPLEXE SPORTIF HERZOG');
   expect(later).toHaveTextContent('Domicile');
-  const played = within(screen.getByRole('region', { name: 'Matchs joués' })).getAllByRole('listitem');
+  const played = within(screen.getByRole('region', { name: 'Matchs joués · Senior Féminin 1' })).getAllByRole('listitem');
   // Le plus récent d’abord.
-  expect(played[0]).toHaveTextContent('3 – 1');
-  expect(played[0]).toHaveTextContent('Défaite');
+  // Les équipes, puis la pastille suivie du score.
+  expect(played[0]).toHaveTextContent('UGS DRAVEIL JUVISY ATHIS MONTGERON VB - DJAM VB / LSO COLOMBESDéfaite3 – 1');
   expect(played[0]).toHaveTextContent('Samedi 24 octobre · 20:30');
   expect(played[0]).toHaveTextContent('Lieu : GYMNASE JEAN MOULIN · Sets : 25:21 · 25:14 · 18:25 · 25:9 · points 93 – 69');
-  expect(played[1]).toHaveTextContent('Victoire');
+  expect(played[1]).toHaveTextContent('Victoire1 – 3');
   expect(played[1]).not.toHaveTextContent('Lieu');
 });
 
-it('défile jusqu’à la section de l’équipe demandée, ou jusqu’à la section de l’adresse', async () => {
+it('ouvre la section de l’équipe demandée et défile jusqu’à elle, ou la section de l’adresse', async () => {
   const scrolled: string[] = [];
-  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value(this: HTMLElement) { scrolled.push(this.querySelector('h3')?.textContent ?? ''); } });
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value(this: HTMLElement) { scrolled.push(this.querySelector('h4')?.textContent ?? ''); } });
   club.standings = [
     standings('t1', 'Senior Féminin 1', 's1', 'Séniors', 'LSO COLOMBES', []),
     standings('t5', 'M18 F', 's2', 'Jeunes', 'LSO COLOMBES', []),
     standings('t6', 'M15 F', 's2', 'Jeunes', 'LSO COLOMBES 2', []),
   ];
-  const { unmount } = render(<MemoryRouter initialEntries={['/?onglet=resultats&equipe=t6']}><OurClubPage pages={pages} /></MemoryRouter>);
+  const { unmount } = render(<MemoryRouter initialEntries={['/?onglet=resultats&section=s1&equipe=t6']}><OurClubPage pages={pages} /></MemoryRouter>);
   const jeunes = await screen.findByRole('region', { name: 'Jeunes' });
-  expect(within(jeunes).getByRole('button', { name: 'M15 F' })).toHaveAttribute('aria-pressed', 'true');
-  await waitFor(() => expect(scrolled).toEqual(['Jeunes']));
+  expect(within(jeunes).getByRole('region', { name: 'M15 F' })).toBeInTheDocument();
+  await waitFor(() => expect(scrolled).toEqual(['M15 F']));
   unmount();
   scrolled.length = 0;
   render(<MemoryRouter initialEntries={['/?onglet=resultats&section=s1']}><OurClubPage pages={pages} /></MemoryRouter>);
-  await screen.findByRole('region', { name: 'Séniors' });
-  await waitFor(() => expect(scrolled).toEqual(['Séniors']));
+  expect(await screen.findByRole('region', { name: 'Séniors' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Jeunes' })).not.toBeInTheDocument();
+  expect(scrolled).toEqual([]);
   Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
 });

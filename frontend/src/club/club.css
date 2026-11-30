@@ -943,12 +943,15 @@ a.club-team-card:focus-visible {
 .club-staff-teams .admin-badge {
   font-size: 11px;
 }
-/* Résultats des équipes : une carte par section, le classement de l’équipe choisie. */
+/* Résultats des équipes : la section choisie, une carte par équipe. */
+.club-standings-list h3 {
+  margin: 0 0 12px;
+}
 .club-standings-section + .club-standings-section {
   margin-top: 16px;
 }
-.club-standings-section h3 {
-  margin: 0 0 12px;
+.club-standings-section h4 {
+  font-size: 17px;
 }
 .club-standings-team {
   display: flex;

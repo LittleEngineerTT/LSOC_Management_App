@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useLoad } from '../admin/data';
 import { Badge, Empty, LoadState } from '../admin/ui';
 import { dayLabel, parisDay, timeLabel } from './calendar';
@@ -54,7 +54,7 @@ export interface TeamStandings {
   rows: Standing[];
   /** Matchs de l’équipe sur la saison, du plus ancien au plus récent. */
   matches: TeamMatch[];
-  /** Page FFVB d’où proviennent le classement et les matchs, saisie à la configuration. */
+  /** Page FFVB de la poule d’où proviennent le classement et les matchs : tous ses matchs. */
   source_url: string;
 }
 
@@ -146,17 +146,17 @@ function MatchRow({ match, club }: { match: TeamMatch; club: string }) {
       </span>
       <span className="club-result-teams">
         <span className={home ? 'club-result-club' : undefined}>{match.home_team}</span>{' '}
-        {score ? (
-          <strong aria-label={`${score.home_sets} sets à ${score.away_sets}`}>
-            {score.home_sets} – {score.away_sets}
-          </strong>
-        ) : (
-          <span aria-hidden="true">/</span>
-        )}{' '}
+        <span aria-hidden="true">/</span>{' '}
         <span className={home ? undefined : 'club-result-club'}>{match.away_team}</span>
       </span>
       {score ? (
-        <Badge tone={won ? 'good' : 'danger'}>{won ? 'Victoire' : 'Défaite'}</Badge>
+        <>
+          <Badge tone={won ? 'good' : 'danger'}>{won ? 'Victoire' : 'Défaite'}</Badge>
+          {/* Le score suit la pastille, l’équipe à domicile en premier. */}
+          <strong aria-label={`${score.home_sets} sets à ${score.away_sets}`}>
+            {score.home_sets} – {score.away_sets}
+          </strong>
+        </>
       ) : (
         <Badge>{home ? 'Domicile' : 'Extérieur'}</Badge>
       )}
@@ -172,7 +172,7 @@ function TeamMatches({ item }: { item: TeamStandings }) {
   const upcoming = item.matches.filter((match) => !match.score);
   const played = item.matches.filter((match) => match.score).reverse();
   const group = (title: string, matches: TeamMatch[], empty: string) => (
-    <section className="club-team-matches" aria-label={title}>
+    <section className="club-team-matches" aria-label={`${title} · ${item.team_name}`}>
       <h5>{title}</h5>
       {matches.length ? (
         <ul className="club-plain-list club-results-list">
@@ -193,68 +193,38 @@ function TeamMatches({ item }: { item: TeamStandings }) {
   );
 }
 
-/** Section du club : ses équipes à choisir et le classement de l’équipe choisie, propre à la
- * section ; `initial` (l’équipe de l’adresse) n’est retenue que si elle en fait partie. */
-function SectionStandings({
-  name,
-  teams,
-  initial,
-  focused,
-}: {
-  name: string;
-  teams: TeamStandings[];
-  initial: string | null;
-  /** Section demandée par l’adresse : la page défile jusqu’à elle. */
-  focused: boolean;
-}) {
-  const [selected, setSelected] = useState(initial);
+/** Une équipe : lien vers la FFVB, classement puis matchs. `focused` : équipe demandée par
+ * l’adresse, la page défile jusqu’à elle. */
+function TeamStandingsCard({ item, focused }: { item: TeamStandings; focused: boolean }) {
   const element = useRef<HTMLElement>(null);
   useEffect(() => {
     // Absent de certains environnements (tests).
     if (focused) element.current?.scrollIntoView?.({ block: 'start' });
   }, [focused]);
-  const current = teams.find((item) => item.team_id === selected) ?? teams[0];
-  if (!current) return null;
-  const titleId = `club-standings-${current.section_id}`;
+  const titleId = `club-standings-${item.team_id}`;
   return (
     <section ref={element} className="admin-card club-standings-section" aria-labelledby={titleId}>
-      <h3 id={titleId}>{name}</h3>
-      {teams.length > 1 && (
-        <nav className="club-page-team-switch" aria-label={`Équipes ${name}`}>
-          {teams.map((item) => (
-            <button
-              key={item.team_id}
-              type="button"
-              className={item === current ? 'active' : undefined}
-              aria-pressed={item === current}
-              onClick={() => setSelected(item.team_id)}
-            >
-              {item.team_name}
-            </button>
-          ))}
-        </nav>
-      )}
       <div className="club-standings-team">
-        <h4>{current.team_name}</h4>
+        <h4 id={titleId}>{item.team_name}</h4>
         <a
           className="admin-button"
-          href={current.source_url}
+          href={item.source_url}
           target="_blank"
           rel="noreferrer"
-          aria-label={`Voir sur la FFVB : ${current.team_name} (nouvel onglet)`}
+          aria-label={`Voir sur la FFVB : ${item.team_name} (nouvel onglet)`}
         >
           Voir sur la FFVB
         </a>
       </div>
-      <StandingsTable item={current} />
-      <TeamMatches item={current} />
+      <StandingsTable item={item} />
+      <TeamMatches item={item} />
     </section>
   );
 }
 
-/** Onglet « Résultats des équipes » de Notre club : classement FFVB de chaque équipe dotée
- * d’une source, groupé par section. `?equipe=` ouvre directement le classement d’une équipe,
- * `?section=` une section ; la page défile jusqu’à elle.
+/** Onglet « Résultats des équipes » de Notre club : classement FFVB des équipes dotées d’une
+ * source, une section à la fois. `?section=` choisit la section (la première sinon) ;
+ * `?equipe=` ouvre la section de l’équipe et fait défiler la page jusqu’à elle.
  */
 export function ClubStandingsTab() {
   const { api, guest } = useClub();
@@ -266,9 +236,6 @@ export function ClubStandingsTab() {
   );
   const result = useLoad(loader);
   const items = result.data ?? [];
-  // Section visée : celle de l’équipe demandée, sinon celle de l’adresse (`?section=`).
-  const team = search.get('equipe');
-  const focus = items.find((item) => item.team_id === team)?.section_id ?? search.get('section');
   // Sections dans l’ordre alphabétique, équipes de chacune aussi.
   const sections = [...new Map(items.map((item) => [item.section_id, item.section_name]))]
     .sort((left, right) => left[1].localeCompare(right[1], 'fr'))
@@ -279,21 +246,45 @@ export function ClubStandingsTab() {
         .filter((item) => item.section_id === id)
         .sort((left, right) => left.team_name.localeCompare(right.team_name, 'fr')),
     }));
+  // Section affichée : celle de l’équipe demandée, sinon celle de l’adresse, sinon la première.
+  const team = search.get('equipe');
+  const wanted = items.find((item) => item.team_id === team)?.section_id ?? search.get('section');
+  const current = sections.find((section) => section.id === wanted) ?? sections[0];
+  function sectionLink(id: string) {
+    const next = new URLSearchParams(search);
+    next.set('section', id);
+    next.delete('equipe');
+    return `?${next.toString()}`;
+  }
   return (
     <>
       <LoadState result={result} />
       {result.loaded && !result.error && !sections.length && (
         <Empty>Aucune équipe n’a encore de classement FFVB.</Empty>
       )}
-      {sections.map((section) => (
-        <SectionStandings
-          key={section.id}
-          name={section.name}
-          teams={section.teams}
-          initial={team}
-          focused={section.id === focus}
-        />
-      ))}
+      {sections.length > 1 && (
+        <nav className="club-page-team-switch" aria-label="Sections">
+          {sections.map((section) => (
+            <Link
+              key={section.id}
+              to={sectionLink(section.id)}
+              replace
+              className={section === current ? 'active' : undefined}
+              aria-current={section === current ? 'page' : undefined}
+            >
+              {section.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+      {current && (
+        <section className="club-standings-list" aria-labelledby="club-standings-title">
+          <h3 id="club-standings-title">{current.name}</h3>
+          {current.teams.map((item) => (
+            <TeamStandingsCard key={item.team_id} item={item} focused={item.team_id === team} />
+          ))}
+        </section>
+      )}
     </>
   );
 }

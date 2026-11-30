@@ -11,10 +11,10 @@ from bs4 import BeautifulSoup
 URL = "https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php"
 
 
-def page_url(season: str, entity: str, pool: str, team_number: str) -> str:
-    """Page FFVB d’une source, comme à sa configuration : calendrier de la poule, équipe du
-    club sélectionnée."""
-    query = {"saison": season, "codent": entity, "poule": pool, "equipe": team_number}
+def page_url(season: str, entity: str, pool: str) -> str:
+    """Page FFVB d’une source : le calendrier complet de la poule, sans le paramètre « equipe »
+    qui n’en montrerait que les matchs de l’équipe du club."""
+    query = {"saison": season, "codent": entity, "poule": pool}
     return f"{URL}?{urlencode(query, safe='/')}"
 
 

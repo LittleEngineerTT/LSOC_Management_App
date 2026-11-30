@@ -815,7 +815,7 @@ def team_standings(db: Session) -> list[SourceStandingsView]:
                 updated_at=source.standings_at,
                 rows=[StandingView.model_validate(row) for row in source.standings or []],
                 matches=team_matches(db, source),
-                source_url=page_url(source.season, source.entity, source.pool, source.team_number),
+                source_url=page_url(source.season, source.entity, source.pool),
             )
         )
     return result

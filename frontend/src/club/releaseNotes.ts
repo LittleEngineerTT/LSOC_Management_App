@@ -97,8 +97,14 @@ export const release: Release = {
     },
     {
       kind: 'feature',
+      title: 'Résultats par section',
+      text: 'Résultats des équipes affiche une section à la fois : choisissez-la en haut de la page pour voir, l’un sous l’autre, le classement et les matchs de chacune de ses équipes.',
+      link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },
+    },
+    {
+      kind: 'feature',
       title: 'Résultats à la source',
-      text: 'Dans Résultats des équipes, « Voir sur la FFVB » ouvre la page officielle d’où viennent le classement et les matchs de l’équipe.',
+      text: 'Dans Résultats des équipes, « Voir sur la FFVB » ouvre la page officielle de la poule, avec son classement et tous ses matchs.',
       link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },
     },
     {
