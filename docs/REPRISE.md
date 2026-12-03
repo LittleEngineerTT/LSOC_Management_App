@@ -21,7 +21,7 @@ Frontend : [spécification authentification/accueil](superpowers/specs/2026-10-1
 - FFVB : terrains et marges réglables par source (migration 0010), gymnases rattachés sans accents ni casse et par nom pour les rencontres reçues par « LSO COLOMBES », pages de poule à codes lettrés ;
 - des notifications qui disparaissent une fois marquées comme lues ;
 - la description des événements ;
-- une session déconnectée seulement après 7 jours d’inactivité (`LSOC_SESSION_IDLE_DAYS`). Le compte administrateur local demandé a été créé dans la base Compose ; ses identifiants ont été fournis dans la conversation, jamais ajoutés au code du frontend.
+- une session déconnectée seulement après 30 jours d’inactivité (`LSOC_SESSION_IDLE_DAYS`). Le compte administrateur local demandé a été créé dans la base Compose ; ses identifiants ont été fournis dans la conversation, jamais ajoutés au code du frontend.
 
 Dernière vérification backend : 37 tests passent sur PostgreSQL 14 / Python 3.13, migrations aller-retour et comparaison du schéma, concurrence, HTML FFVB réellement récupéré, SMTP réel de test, Ruff, mypy strict et parcours HTTP réel. L'utilisateur a depuis démarré les conteneurs PostgreSQL 16/API/worker/Mailpit ; l'API et la base sont saines. PostgreSQL est exposé sur `127.0.0.1:5433` pour éviter le conflit avec le PostgreSQL local en 5432. Un avertissement de dépréciation tiers Starlette/httpx subsiste dans les tests. La commande reproductible est `backend/.venv/bin/python backend/scripts/verify.py`, avec une base dédiée uniquement : le script efface son schéma.
 

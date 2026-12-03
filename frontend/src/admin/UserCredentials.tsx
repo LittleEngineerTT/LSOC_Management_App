@@ -54,7 +54,7 @@ export function UserCredentials({ user }: { user: User }) {
       {notice && <Notice>{notice}</Notice>}
       <h4>Réinitialisation du mot de passe</h4>
       <p className="admin-hint">
-        Générez un lien valable une heure et transmettez-le à la personne. Chaque nouveau lien
+        Générez un lien valable 7 jours et transmettez-le à la personne. Chaque nouveau lien
         remplace le précédent. Aucun e-mail n’est envoyé.
       </p>
       <ErrorNotice message={request.error} />

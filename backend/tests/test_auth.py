@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -57,6 +57,12 @@ def test_admin_recovery_revokes_sessions_and_is_single_use(admin: TestClient) ->
     visitor = TestClient(admin.app)
     link = admin.post('/api/v1/users/member/password-reset')
     assert link.status_code == 200, link.text
+    # Valable 7 jours.
+    expires = datetime.fromisoformat(link.json()['expires_at'])
+    assert timedelta(days=7) - timedelta(minutes=1) < expires - now() <= timedelta(days=7)
+    with SessionFactory() as db:
+        token = db.scalars(select(AuthToken).where(AuthToken.purpose == 'recovery')).one()
+        assert timedelta(days=7) - timedelta(minutes=1) < token.expires_at - now() <= timedelta(days=7)
     assert visitor.post('/api/v1/users/member/password-reset').status_code == 401
     payload = {'token': link.json()['reset_token'], 'password': 'replacement-password-123'}
     assert visitor.post('/api/v1/auth/reset-password', json=payload).status_code == 200
@@ -75,30 +81,30 @@ def test_delete_account_invalidates_access_and_purges(admin: TestClient) -> None
         assert list(db.scalars(select(EmailJob).where(EmailJob.user_id == 'member'))) == []
 
 
-def test_session_expires_only_after_a_week_without_activity(client: TestClient) -> None:
+def test_session_expires_only_after_a_month_without_activity(client: TestClient) -> None:
     response = client.post('/api/v1/auth/login', json={'username': 'admin', 'password': PASSWORD})
     assert response.status_code == 200
-    assert 'Max-Age=604800' in response.headers['set-cookie']
+    assert 'Max-Age=2592000' in response.headers['set-cookie']
     client.headers['X-CSRF-Token'] = response.json()['csrf_token']
 
     def age(days: float) -> None:
         with SessionFactory.begin() as db:
             for record in db.scalars(select(LoginSession)):
-                record.expires_at = now() + timedelta(days=7 - days)
+                record.expires_at = now() + timedelta(days=30 - days)
 
     def remaining() -> timedelta:
         with SessionFactory() as db:
             return db.scalars(select(LoginSession)).one().expires_at - now()
 
-    age(6)
+    age(29)
     # Le rafraîchissement automatique des pastilles ne compte pas comme une activité.
     assert client.get('/api/v1/unread').status_code == 200
     assert remaining() < timedelta(days=1.1)
     refreshed = client.get('/api/v1/auth/me')
     assert refreshed.status_code == 200
-    assert remaining() > timedelta(days=6.9)
+    assert remaining() > timedelta(days=29.9)
     assert 'lsoc_session=' in refreshed.headers['set-cookie'] and 'lsoc_csrf=' in refreshed.headers['set-cookie']
     # Moins d’une heure après, aucune réécriture ni nouveau cookie.
     assert 'set-cookie' not in client.get('/api/v1/auth/me').headers
-    age(7.01)
+    age(30.01)
     assert client.get('/api/v1/auth/me').status_code == 401

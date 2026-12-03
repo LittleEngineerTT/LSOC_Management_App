@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
     cookie_secure: bool = False
     # Déconnexion après ce délai sans activité ; chaque requête active le prolonge.
-    session_idle_days: int = 7
+    session_idle_days: int = 30
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str = ""

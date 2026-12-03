@@ -23,7 +23,7 @@ const response = await fetch("http://localhost:8000/api/v1/events/" + eventId, {
 });
 ```
 
-Le cookie `lsoc_session` est HttpOnly. Le jeton CSRF est aussi disponible dans le cookie `lsoc_csrf`, lisible après rechargement sur le même hôte. Connexion : `POST /auth/login`, état courant : `GET /auth/me`, déconnexion : `POST /auth/logout`. La session expire après `LSOC_SESSION_IDLE_DAYS` jours sans activité (7 par défaut) : chaque requête authentifiée repousse l’échéance, au plus une fois par heure, et renouvelle alors les deux cookies. `GET /unread`, interrogé automatiquement, ne compte pas comme une activité. Une expiration renvoie 401 ; le frontend revient à la connexion. La protection CSRF renvoie 403 et ne doit pas être contournée. Le `POST /auth/logout` exige également le jeton CSRF.
+Le cookie `lsoc_session` est HttpOnly. Le jeton CSRF est aussi disponible dans le cookie `lsoc_csrf`, lisible après rechargement sur le même hôte. Connexion : `POST /auth/login`, état courant : `GET /auth/me`, déconnexion : `POST /auth/logout`. La session expire après `LSOC_SESSION_IDLE_DAYS` jours sans activité (30 par défaut, soit un mois) : chaque requête authentifiée repousse l’échéance, au plus une fois par heure, et renouvelle alors les deux cookies. `GET /unread`, interrogé automatiquement, ne compte pas comme une activité. Une expiration renvoie 401 ; le frontend revient à la connexion. La protection CSRF renvoie 403 et ne doit pas être contournée. Le `POST /auth/logout` exige également le jeton CSRF.
 
 | Statut | Signification |
 | --- | --- |
@@ -68,7 +68,7 @@ Sans numéro de licence, un compte non administrateur ne peut ni se connecter (4
 | `GET/POST /gymnasiums`, `PUT/DELETE /gymnasiums/{id}` | Gymnases et capacité entière positive |
 | `GET/POST /positions`, `PUT/DELETE /positions/{id}` | Postes attribuables aux joueurs (admin) ; supprimer un poste le retire des joueurs |
 
-Rôles cumulables : `member`, `coach`, `admin`. Catégories : `M18`, `M21`, `adult`, `M15`, `M13`, `M11`, `M9`. Un compte avec le rôle `member` doit être M18 ou plus ; un coach seul n’a pas cette restriction. Invitation : sept jours, usage unique. Récupération : une heure. Mot de passe : 12 à 128 caractères. Le premier admin se crée avec la commande locale `lsoc create-admin`.
+Rôles cumulables : `member`, `coach`, `admin`. Catégories : `M18`, `M21`, `adult`, `M15`, `M13`, `M11`, `M9`. Un compte avec le rôle `member` doit être M18 ou plus ; un coach seul n’a pas cette restriction. Invitation : sept jours, usage unique. Récupération : sept jours, usage unique, un nouveau lien remplaçant le précédent. Mot de passe : 12 à 128 caractères. Le premier admin se crée avec la commande locale `lsoc create-admin`.
 
 `POST /users` retourne `user`, `invitation_token`, `invitation_url` : le lien est copiable par l’admin. Une invitation n’accorde aucun accès au planning. Régénération et activation concurrentes sont sérialisées ; un compte actif ne peut plus être réinvité.
 

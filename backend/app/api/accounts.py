@@ -60,6 +60,10 @@ def protect_last_admin(db: DB, user: User, next_roles: list[str]) -> None:
 
 
 # Titres du bureau, sans droit particulier, tenus chacun par une seule personne.
+# Lien de réinitialisation du mot de passe : valable 7 jours, comme l’invitation ; il ne sert
+# qu’une fois et un nouveau lien remplace le précédent.
+RECOVERY_HOURS = 7 * 24
+
 TITLES = {"president": "La présidence", "vice_president": "La vice-présidence"}
 
 
@@ -408,11 +412,11 @@ def password_reset(user_id: str, db: DB, actor: Admin) -> PasswordResetView:
     user = get(db, User, user_id)
     if not user.active:
         raise HTTPException(409, "Utilisez l’invitation pour un compte qui n’est pas encore actif")
-    value = issue_token(db, user, "recovery", 1)
+    value = issue_token(db, user, "recovery", RECOVERY_HOURS)
     return PasswordResetView(
         reset_token=value,
         reset_url=f"{settings.frontend_url}/reset-password?token={value}",
-        expires_at=now() + timedelta(hours=1),
+        expires_at=now() + timedelta(hours=RECOVERY_HOURS),
     )
 
 
