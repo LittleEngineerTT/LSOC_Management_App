@@ -20,7 +20,7 @@ export interface Release {
 // nouveautés majeures et les correctifs visibles, reformulés simplement ; les détails restent
 // dans le CHANGELOG.
 export const release: Release = {
-  version: '0.7.0',
+  version: '0.7.1',
   previous: '0.6.0',
   notes: [
     {
@@ -34,6 +34,12 @@ export const release: Release = {
       title: 'Résultats par section',
       text: 'Choisissez une section pour voir le classement de toutes ses équipes, avec leurs matchs à venir et joués en onglets.',
       link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },
+    },
+    {
+      kind: 'feature',
+      title: 'Planning sur mobile',
+      text: 'Amélioration de la visibilité du tableau sur mobile : quatre jours à l’écran, le reste de la semaine en faisant glisser le calendrier.',
+      link: { to: '/app/planning', label: 'Voir le planning sur mobile' },
     },
   ],
 };
