@@ -4,6 +4,203 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.7.0] - 2026-12-03
+
+### Modifié
+
+- **Planning, gymnase choisi** : la semaine tient toujours dans la largeur, du téléphone au
+  grand écran, sans défilement horizontal. Heures resserrées et textes réduits : la grille ne
+  garde que les terrains libres, les titres et les horaires ; le détail du jour reste sous le
+  calendrier. Sur téléphone, plus de boutons de jours ni de glissement : on choisit un jour par
+  son en-tête ou sa colonne.
+- **Résultats des équipes** : sous chaque classement, les matchs se répartissent en deux
+  onglets, « Matchs à venir » (ouvert par défaut) et « Matchs joués », chacun avec son nombre de
+  matchs.
+- **Administration, utilisateurs** : « Gérer » ouvre le panneau du compte juste sous la carte de
+  l’utilisateur, et en tête seulement s’il est masqué par les filtres.
+- **Mot de passe** : le lien de réinitialisation reste valable 7 jours au lieu d’une heure,
+  toujours à usage unique.
+- **Session** : la reconnexion n’est demandée qu’après 30 jours sans activité
+  (`LSOC_SESSION_IDLE_DAYS`, 7 auparavant).
+- **Quoi de neuf** : ne garde que les gymnases dans le planning et les résultats par section.
+
+## [0.6.0] - 2026-11-30
+
+### Modifié
+
+- **Planning, gymnases** : l’onglet « Planning des gymnases » disparaît. Choisir un gymnase dans
+  le filtre Gymnase du planning du club affiche l’occupation de ses terrains, créneau par
+  créneau, et ses indisponibilités, avec les filtres du planning ; changer de gymnase referme la
+  fiche ouverte. Les anciennes adresses (`/app/gymnases`, `?onglet=gymnases`) gardent le
+  gymnase choisi. La barre d’onglets n’apparaît plus quand il n’y a qu’un onglet.
+- **Résultats des équipes** : une section à la fois, choisie en haut de la page (`?section=`),
+  avec le classement et les matchs de chacune de ses équipes ; `?equipe=` ouvre la section de
+  l’équipe et défile jusqu’à elle. Dans les matchs joués, le score suit la pastille Victoire ou
+  Défaite.
+- **Quoi de neuf** : repart des changements de la 0.6.0.
+
+### Corrigé
+
+- **Voir sur la FFVB** : le lien ouvre la poule complète, sans le paramètre `equipe` qui n’en
+  montrait que les matchs de l’équipe du club.
+
+## [0.5.6] - 2026-11-12
+
+### Modifié
+
+- **Planning, export vers l’agenda** : le fichier couvre toute la période d’aujourd’hui au
+  prochain 31 août, avec les filtres en cours (section, équipe, gymnase ou extérieur,
+  annulations, Mon planning), quelle que soit la semaine ou le mois affiché. Sans événement à
+  exporter, la fenêtre le signale.
+
+## [0.5.5] - 2026-11-12
+
+### Modifié
+
+- **Planning, bouton Exporter** : sur ordinateur, il se place dans l’en-tête, juste à gauche de
+  « Nouvel événement » (ou de « Se connecter » pour les invités) ; sur téléphone, tout à droite
+  de la navigation, après les vues Semaine et Mois.
+- **En-têtes de page** : leurs boutons restent groupés côte à côte, à droite.
+
+## [0.5.4] - 2026-11-12
+
+### Ajouté
+
+- **Planning, export vers l’agenda** : le bouton « Exporter » produit un fichier iCalendar
+  (.ics) à ouvrir sur un téléphone ou à importer dans Google Agenda, Apple Calendrier ou
+  Outlook. Une fenêtre prévient d’abord que la copie exportée ne sera pas tenue à jour. Un match
+  sans heure est placé sur sa journée ; annulations et conflits sont signalés.
+
+### Modifié
+
+- **Conflits regroupés** : une capacité dépassée ou un gymnase indisponible ne compte plus
+  qu’une fois pour les événements d’un même gymnase à 2 h d’intervalle au plus. Une carte par
+  conflit présente chacun de ses événements avec ses actions ; « Ignorer » vaut pour tout le
+  groupe, qui réapparaît si l’un de ses événements change. La pastille de l’onglet et l’accueil
+  comptent les conflits regroupés.
+- **Planning** : plus de mention du fuseau horaire ni de légendes FFVB et Local dans le
+  calendrier, l’onglet Gymnases et les champs d’horaire.
+
+## [0.5.3] - 2026-11-09
+
+### Ajouté
+
+- **Statut « Conflit »** : un événement dont le gymnase devient indisponible n’est plus annulé.
+  Il passe en conflit, reste prévu et n’occupe plus ses terrains ; le conflit se lève seul si
+  l’indisponibilité est supprimée ou réduite, ou si l’événement est déplacé. Seuls les
+  administrateurs (renvoyés vers l’onglet Conflits) et les référents sont prévenus ; les
+  membres ne le sont que d’une annulation réelle. Badge orange dans le planning, la fiche,
+  l’onglet Conflits et les e-mails. Les annulations automatiques existantes deviennent des
+  conflits.
+- **Pastilles sans nombre** : sur Administration (conflit, source FFVB en erreur ou à
+  configurer), sur Messagerie et sur ses onglets Conversations (question sans réponse) et
+  Demandes (demande à décider), même une fois lues.
+- **Planning, filtre Gymnase « À l’extérieur »** : seuls les événements hors des gymnases du
+  club, adhérents comme invités.
+- **Script `backend/test.sh`** : tests du backend sur une base PostgreSQL jetable, du montage au
+  nettoyage.
+
+### Modifié
+
+- **Annulation** : réservée à une décision d’un administrateur ou d’un référent ; une
+  synchronisation FFVB ne lève plus une annulation.
+
+### Corrigé
+
+- **Utilisateurs** : après l’enregistrement, la fiche affichait encore les anciennes
+  informations.
+- **Messagerie** : une conversation supprimée réapparaissait dès qu’un message était écrit dans
+  une autre conversation.
+
+## [0.5.2] - 2026-11-09
+
+### Ajouté
+
+- **Notifications** : une notification lue se remet en non lue avec « Marquer comme non lu ».
+- **Conflits** : les événements annulés faute de gymnase y figurent, et les administrateurs sont
+  prévenus de l’annulation.
+
+## [0.5.1] - 2026-11-08
+
+### Ajouté
+
+- **Plateaux FFVB** : les matchs d’un même jour au même lieu forment un seul événement, à l’heure
+  du premier match.
+- **Notre club** : badges des équipes entraînées par chaque coach.
+- **Demandes récurrentes** : avertissement des séances en conflit avec d’autres événements.
+- **Recherche de créneau** : réservée aux administrateurs.
+
+### Modifié
+
+- **Changement de coach** : il ne déclenche plus de notifications sur les événements de l’équipe.
+- **Sources FFVB** : pastille rouge pour une source indisponible.
+- **Indisponibilités** : la consultation des disponibilités d’un gymnase est retirée de l’onglet.
+
+### Corrigé
+
+- **FFVB** : les matchs des poules en plateau ou sans horaire sont de nouveau récupérés ; les
+  journées d’exemption sont ignorées.
+
+## [0.5.0] - 2026-11-08
+
+### Ajouté
+
+- **Favoris** : suivre un événement pour en être prévenu.
+- **Fiches** : Utilisateurs, Licences (numéro et PDF par licence) et Équipes.
+- **Conflits ignorables** : un conflit ignoré reste masqué tant qu’il ne change pas.
+
+### Modifié
+
+- **Mon planning** : devient un filtre du Planning.
+- **Conflits FFVB** : réunis dans l’onglet Conflits.
+- **Équipes** : celles dont on est référent apparaissent en tête.
+- **Administration** : pastilles des onglets FFVB et Conflits.
+
+## [0.4.4] - 2026-11-07
+
+### Ajouté
+
+- **Onglet Conflits** : les événements à venir en conflit ou en erreur, avec la réactivation des
+  matchs FFVB.
+- **Application Contact** : demandes de contact, avec ou sans compte, suivies par les
+  administrateurs.
+- **Notifications dans le bandeau** : une cloche avec les dernières notifications, non lues en
+  tête.
+
+### Modifié
+
+- **Planning et gymnases** : réunis dans l’application Planning.
+- **Messagerie** : pastille des demandes.
+
+## [0.4.3] - 2026-11-06
+
+### Ajouté
+
+- **Planning** : filtres et application Mes équipes.
+- **Annulation** : un événement s’annule avec son motif.
+
+### Modifié
+
+- **Matchs FFVB** : peuvent occuper tout le gymnase ; un dépassement de capacité est signalé aux
+  administrateurs sans refuser le match.
+
+## [0.4.2] - 2026-11-05
+
+### Ajouté
+
+- **Places réservées** : par poste et par section.
+- **Demandes d’inscription** : suivies dans la messagerie.
+
+### Modifié
+
+- **Pastilles** : mises à jour en temps réel.
+
+## [0.4.1] - 2026-11-05
+
+### Corrigé
+
+- **Photos des entraîneurs** : elles étaient inutilisables.
+
 ## [0.4.0] - 2026-11-05
 
 ### Ajouté
@@ -159,6 +356,19 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 
 Première version en production.
 
+[0.7.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.8...v0.6.0
+[0.5.6]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.5...v0.5.6
+[0.5.5]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.4...v0.5.5
+[0.5.4]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.3...v0.5.4
+[0.5.3]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.4.4...v0.5.0
+[0.4.4]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.4.3...v0.4.4
+[0.4.3]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.4.1...v0.4.2
+[0.4.1]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.2.0...v0.4.0
 [0.2.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.1.1...v0.1.2
