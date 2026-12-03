@@ -167,7 +167,11 @@ it('garde la gestion du compte hors de la fiche : elle s’ouvre par Gérer, à 
   expect(screen.queryByRole('region', { name: 'Compte de Bob' })).not.toBeInTheDocument();
   await userEvent.click(within(card).getByRole('button', { name: 'Fermer' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Gérer Bob' }));
-  expect(await screen.findByRole('region', { name: 'Compte de Bob' })).toBeInTheDocument();
+  const account = await screen.findByRole('region', { name: 'Compte de Bob' });
+  // Juste sous la carte de Bob, dans la liste, et non en tête de page.
+  const bob = screen.getByRole('button', { name: 'Bob M.' }).closest('article')!;
+  expect(bob.nextElementSibling).toBe(account);
+  expect(account.closest('.admin-list')).not.toBeNull();
 });
 
 it('ouvre la fiche à la place de la ligne du compte, jusqu’à sa fermeture', async () => {

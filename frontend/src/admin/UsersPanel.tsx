@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useSession } from '../auth/session';
 import { TeamOptions } from '../club/teamOrder';
 import { UserCredentials } from './UserCredentials';
@@ -88,6 +88,55 @@ export function UsersPanel() {
     setNotice('');
   }
 
+  // Gestion du compte : ouverte juste sous la carte de l’utilisateur dans la liste.
+  const managedInList = !!managed && filtered.some((user) => user.id === managed.id);
+  const account = admin && managed && (
+    <section
+      className="admin-card user-card-account"
+      aria-label={`Compte de ${managed.first_name}`}
+    >
+      <header className="user-card-head">
+        <h3>Compte de {displayName(managed)}</h3>
+        <button
+          type="button"
+          className="admin-button"
+          onClick={() => {
+            setManaging(null);
+            setInvitation(null);
+          }}
+        >
+          Fermer
+        </button>
+      </header>
+      {!managed.active && (
+        <>
+          <p className="admin-hint">
+            Le lien est valable 7 jours. La personne choisit son identifiant unique et son mot de
+            passe. Son compte est ensuite actif. Un lien existant ne peut pas être récupéré.
+          </p>
+          <div className="admin-actions">
+            <button
+              className="admin-button"
+              onClick={() => setConfirmation({ user: managed, action: 'regenerate' })}
+            >
+              Régénérer l’invitation
+            </button>
+            <button
+              className="admin-button danger"
+              onClick={() => setConfirmation({ user: managed, action: 'revoke' })}
+            >
+              Révoquer l’invitation
+            </button>
+          </div>
+        </>
+      )}
+      {invitation?.user.id === managed.id && (
+        <InvitationLink key={invitation.invitation_url} invitation={invitation} />
+      )}
+      {managed.active && <UserCredentials key={managed.id} user={managed} />}
+    </section>
+  );
+
   // La fiche prend la place de la ligne du compte dans la liste, jusqu’à sa fermeture.
   const inList = !!selected && filtered.some((user) => user.id === selected.id);
   const card = editing && (editing.id === null || selected) && (
@@ -135,52 +184,8 @@ export function UsersPanel() {
       {notice && <Notice>{notice}</Notice>}
       {/* Une création, ou un compte absent de la liste filtrée : la fiche s’ouvre en tête. */}
       {editing && (editing.id === null || selected) && !inList && card}
-      {admin && managed && (
-        <section
-          className="admin-card user-card-account"
-          aria-label={`Compte de ${managed.first_name}`}
-        >
-          <header className="user-card-head">
-            <h3>Compte de {displayName(managed)}</h3>
-            <button
-              type="button"
-              className="admin-button"
-              onClick={() => {
-                setManaging(null);
-                setInvitation(null);
-              }}
-            >
-              Fermer
-            </button>
-          </header>
-          {!managed.active && (
-            <>
-              <p className="admin-hint">
-                Le lien est valable 7 jours. La personne choisit son identifiant unique et son mot
-                de passe. Son compte est ensuite actif. Un lien existant ne peut pas être récupéré.
-              </p>
-              <div className="admin-actions">
-                <button
-                  className="admin-button"
-                  onClick={() => setConfirmation({ user: managed, action: 'regenerate' })}
-                >
-                  Régénérer l’invitation
-                </button>
-                <button
-                  className="admin-button danger"
-                  onClick={() => setConfirmation({ user: managed, action: 'revoke' })}
-                >
-                  Révoquer l’invitation
-                </button>
-              </div>
-            </>
-          )}
-          {invitation?.user.id === managed.id && (
-            <InvitationLink key={invitation.invitation_url} invitation={invitation} />
-          )}
-          {managed.active && <UserCredentials key={managed.id} user={managed} />}
-        </section>
-      )}
+      {/* Compte absent de la liste filtrée : sa gestion s’ouvre en tête. */}
+      {!managedInList && account}
       <div className="admin-toolbar">
         <label>
           Rechercher un utilisateur
@@ -245,75 +250,75 @@ export function UsersPanel() {
         <Empty>Aucun utilisateur ne correspond à ces critères.</Empty>
       ) : (
         <div className="admin-list">
-          {filtered.map((user) =>
-            inList && selected?.id === user.id ? (
-              <div key={user.id} className="user-row-card">
-                {card}
-              </div>
-            ) : (
-              <article
-                className={`admin-row user-row${selected?.id === user.id ? ' selected' : ''}`}
-                key={user.id}
-                // Toute la ligne ouvre la fiche ; le bouton du nom le permet au clavier.
-                onClick={(event) => {
-                  if (!(event.target as HTMLElement).closest('button, a')) open(user);
-                }}
-              >
-                <div className="admin-row-copy">
-                  <h3>
-                    <button
-                      type="button"
-                      className="user-row-open"
-                      aria-expanded={selected?.id === user.id}
-                      onClick={() => open(user)}
-                    >
-                      {displayName(user)}
-                    </button>
-                  </h3>
-                  <p className="admin-hint">ID : {user.id}</p>
-                  {user.username && <p>Identifiant : {user.username}</p>}
-                  <p>
-                    {user.category === 'adult' ? 'Sénior' : user.category}
-                    {user.sex && ` · ${user.sex}`} ·{' '}
-                    {user.roles.map((role) => roleName(role, user.sex)).join(', ')}
-                  </p>
-                  {assignmentsOf(user.id).length > 0 && (
-                    <p className="user-row-teams">
-                      {assignmentsOf(user.id)
-                        .map((item) => {
-                          const details = playerDetails(item, catalog.positions);
-                          return `${teamName(item.team_id)} · ${item.kind === 'coach' ? 'Coach' : 'Joueur'}${details ? ` · ${details}` : ''}`;
-                        })
-                        .join(' — ')}
+          {filtered.map((user) => (
+            <Fragment key={user.id}>
+              {inList && selected?.id === user.id ? (
+                <div className="user-row-card">{card}</div>
+              ) : (
+                <article
+                  className={`admin-row user-row${selected?.id === user.id ? ' selected' : ''}`}
+                  // Toute la ligne ouvre la fiche ; le bouton du nom le permet au clavier.
+                  onClick={(event) => {
+                    if (!(event.target as HTMLElement).closest('button, a')) open(user);
+                  }}
+                >
+                  <div className="admin-row-copy">
+                    <h3>
+                      <button
+                        type="button"
+                        className="user-row-open"
+                        aria-expanded={selected?.id === user.id}
+                        onClick={() => open(user)}
+                      >
+                        {displayName(user)}
+                      </button>
+                    </h3>
+                    <p className="admin-hint">ID : {user.id}</p>
+                    {user.username && <p>Identifiant : {user.username}</p>}
+                    <p>
+                      {user.category === 'adult' ? 'Sénior' : user.category}
+                      {user.sex && ` · ${user.sex}`} ·{' '}
+                      {user.roles.map((role) => roleName(role, user.sex)).join(', ')}
                     </p>
-                  )}
-                  <Badge tone={user.active ? 'good' : 'warning'}>
-                    {user.active ? 'Actif' : 'À activer'}
-                  </Badge>
-                  {!user.messaging_allowed && <Badge>Écriture désactivée</Badge>}
-                </div>
-                {admin && (
-                  <div className="admin-actions">
-                    <button
-                      className="admin-button"
-                      aria-label={`Gérer ${user.first_name}`}
-                      aria-expanded={managed?.id === user.id}
-                      onClick={() => manage(user)}
-                    >
-                      Gérer
-                    </button>
-                    <button
-                      className="admin-button danger"
-                      aria-label={`Supprimer ${user.first_name}`}
-                      onClick={() => setConfirmation({ user, action: 'delete' })}
-                    >
-                      Supprimer
-                    </button>
+                    {assignmentsOf(user.id).length > 0 && (
+                      <p className="user-row-teams">
+                        {assignmentsOf(user.id)
+                          .map((item) => {
+                            const details = playerDetails(item, catalog.positions);
+                            return `${teamName(item.team_id)} · ${item.kind === 'coach' ? 'Coach' : 'Joueur'}${details ? ` · ${details}` : ''}`;
+                          })
+                          .join(' — ')}
+                      </p>
+                    )}
+                    <Badge tone={user.active ? 'good' : 'warning'}>
+                      {user.active ? 'Actif' : 'À activer'}
+                    </Badge>
+                    {!user.messaging_allowed && <Badge>Écriture désactivée</Badge>}
                   </div>
-                )}
-              </article>
-            ),
-          )}
+                  {admin && (
+                    <div className="admin-actions">
+                      <button
+                        className="admin-button"
+                        aria-label={`Gérer ${user.first_name}`}
+                        aria-expanded={managed?.id === user.id}
+                        onClick={() => manage(user)}
+                      >
+                        Gérer
+                      </button>
+                      <button
+                        className="admin-button danger"
+                        aria-label={`Supprimer ${user.first_name}`}
+                        onClick={() => setConfirmation({ user, action: 'delete' })}
+                      >
+                        Supprimer
+                      </button>
+                    </div>
+                  )}
+                </article>
+              )}
+              {managed?.id === user.id && account}
+            </Fragment>
+          ))}
         </div>
       )}
       {confirmation && (
