@@ -26,14 +26,29 @@ export const release: Release = {
     {
       kind: 'feature',
       title: 'Gymnases dans le planning',
-      text: 'Choisissez un gymnase dans le filtre Gymnase du planning pour voir l’occupation de ses terrains.',
+      text: 'Choisissez un gymnase dans le filtre Gymnase du planning pour voir l’occupation de ses terrains, les sept jours de la semaine d’un coup d’œil.',
       link: { to: '/app/planning', label: 'Voir le planning' },
     },
     {
       kind: 'feature',
       title: 'Résultats par section',
-      text: 'Choisissez une section pour voir le classement et les matchs de toutes ses équipes.',
+      text: 'Choisissez une section pour voir le classement de toutes ses équipes, avec leurs matchs à venir et joués en onglets.',
       link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },
+    },
+    {
+      kind: 'feature',
+      title: 'Connecté pendant un mois',
+      text: 'Vous ne devez vous reconnecter qu’après un mois sans utiliser l’application, au lieu d’une semaine.',
+    },
+    {
+      kind: 'feature',
+      title: 'Lien de mot de passe plus durable',
+      text: 'Le lien de réinitialisation du mot de passe transmis par l’administrateur reste valable 7 jours, au lieu d’une heure.',
+    },
+    {
+      kind: 'feature',
+      title: 'Gestion des comptes',
+      text: 'Dans Administration, « Gérer » ouvre le compte juste sous la carte de l’utilisateur.',
     },
     {
       kind: 'fix',
