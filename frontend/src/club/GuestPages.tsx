@@ -11,7 +11,7 @@ import {
   parisDay,
   rangeQuery,
   eventHours,
-  timeRange,
+  kickoffTime,
   today,
 } from './calendar';
 import { CalendarNavigation, useCalendarPeriod } from './CalendarNavigation';
@@ -340,8 +340,8 @@ function GuestEventDetail({ id, onClose }: { id: string; onClose: () => void }) 
           </dd>
           {event.kickoff_at && (
             <>
-              <dt>Coup d’envoi</dt>
-              <dd>{timeRange(event.kickoff_at, event.kickoff_at).split(' – ')[0]}</dd>
+              <dt>Début</dt>
+              <dd>{kickoffTime(event.kickoff_at)}</dd>
             </>
           )}
           <dt>Lieu</dt>

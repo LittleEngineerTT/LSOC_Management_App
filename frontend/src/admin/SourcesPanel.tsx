@@ -133,7 +133,7 @@ export function SourcesPanel({
     },
     {
       name: 'before_minutes',
-      label: 'Marge avant le coup d’envoi (minutes)',
+      label: 'Marge avant le début (minutes)',
       type: 'number',
       min: 0,
       max: 1440,
@@ -141,7 +141,7 @@ export function SourcesPanel({
     },
     {
       name: 'after_minutes',
-      label: 'Marge après le coup d’envoi (minutes)',
+      label: 'Marge après le début (minutes)',
       type: 'number',
       min: 1,
       max: 1440,

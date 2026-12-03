@@ -1,4 +1,5 @@
 import type { Event } from '../admin/types';
+import { kickoffLabel } from './calendar';
 
 /**
  * Export statique au format iCalendar (RFC 5545), lisible par les agendas des téléphones et des
@@ -70,9 +71,7 @@ export function toIcs(events: Event[], { place, origin, now = new Date() }: IcsO
     const status = event.cancelled ? ' (annulé)' : event.conflict ? ' (conflit)' : '';
     const link = `${origin}/app/planning?event=${encodeURIComponent(event.id)}`;
     const details = [
-      event.kickoff_at &&
-        !event.time_unknown &&
-        `Coup d’envoi : ${new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(event.kickoff_at))}`,
+      event.kickoff_at && !event.time_unknown && kickoffLabel(event.kickoff_at),
       event.time_unknown && 'Heure du match à compléter.',
       event.description,
       'Copie figée à la date de l’export : consultez l’espace club pour les mises à jour.',

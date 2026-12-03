@@ -81,9 +81,9 @@ it('règle les terrains et marges d’une source, vides pour suivre la configura
   expect(await screen.findByText('Réglages propres : 60 min avant')).toBeInTheDocument();
   expect(screen.getByText('Seniors M1 (Seniors)')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Modifier' }));
-  expect(screen.getByLabelText('Marge avant le coup d’envoi (minutes)')).toHaveValue(60);
+  expect(screen.getByLabelText('Marge avant le début (minutes)')).toHaveValue(60);
   await userEvent.type(screen.getByLabelText('Terrains réservés par match'), '2');
-  await userEvent.clear(screen.getByLabelText('Marge avant le coup d’envoi (minutes)'));
+  await userEvent.clear(screen.getByLabelText('Marge avant le début (minutes)'));
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await screen.findByText('Source enregistrée.');
   const call = fetchMock.mock.calls.find(([input, init]) => String(input).endsWith('/ffvb/sources/source') && init?.method === 'PUT');

@@ -81,6 +81,14 @@ export function weekLabel(monday: string): string {
 export function timeLabel(value: string): string {
   return timeFormat.format(new Date(value));
 }
+/** Heure d’un début de match : « 19h30 ». */
+export function kickoffTime(value: string): string {
+  return timeLabel(value).replace(':', 'h');
+}
+/** Début d’un match (horaire officiel FFVB) : « Début: 19h30 ». */
+export function kickoffLabel(value: string): string {
+  return `Début: ${kickoffTime(value)}`;
+}
 /** Libellé d’un match FFVB dont la FFVB n’indique que la journée. */
 export const DAY_ONLY = 'Journée · heure à compléter';
 

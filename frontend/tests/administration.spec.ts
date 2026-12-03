@@ -166,7 +166,7 @@ test('sources et associations FFVB, conflits et réactivation', async ({ page })
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'GYMNASE AMBROISE PARE' })).toBeVisible();
   await page.getByRole('button', { name: 'Marges et terrains', exact: true }).click();
-  await page.getByLabel('Marge avant le coup d’envoi (minutes)').fill('90');
+  await page.getByLabel('Marge avant le début (minutes)').fill('90');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   expect(mutations.find((item) => item.path === '/ffvb/defaults')?.body).toEqual({ before_minutes: 90, after_minutes: 150, courts: 3 });
   // Les divergences ne sont plus dans FFVB : elles se tranchent dans l’onglet Conflits.

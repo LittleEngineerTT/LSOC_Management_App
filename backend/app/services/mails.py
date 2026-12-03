@@ -170,8 +170,8 @@ def facts(db: Session, data: dict[str, Any]) -> dict[str, str]:
             if start.date() == end.date()
             else f"du {day_label(start)} au {day_label(end)}"
         )
-    # Un match se donne par son coup d’envoi ; son créneau réserve aussi l’échauffement.
-    result["Coup d’envoi"] = hour_label(kickoff) if kickoff else ""
+    # Un match se donne par son début (« 19h30 ») ; son créneau réserve aussi l’échauffement.
+    result["Début"] = f"{kickoff.hour}h{kickoff.minute:02d}" if kickoff else ""
     slot = f"{hour_label(start)} – {hour_label(end)}" if start and end else ""
     result["Créneau réservé" if kickoff else "Horaire"] = slot
     result["Lieu"] = gym.name if gym else str(data.get("location") or "") or "À définir"
@@ -250,7 +250,7 @@ def event_card(db: Session, data: dict[str, Any]) -> Block:
 def event_changes(db: Session, before: dict[str, Any], after: dict[str, Any], author: str) -> Block:
     """L’événement avant et après une modification, les informations changées en évidence."""
     old, new = facts(db, before), facts(db, after)
-    # Un horaire devient « créneau réservé » quand un coup d’envoi apparaît : les deux restent.
+    # Un horaire devient « créneau réservé » quand le début d’un match apparaît : les deux restent.
     keys = list(dict.fromkeys([*new, *old]))
     old = {key: old.get(key, "") for key in keys}
     new = {key: new.get(key, "") for key in keys}

@@ -175,7 +175,7 @@ function EventBody({
         </div>
         {event.kickoff_at && (
           <div>
-            <dt>Coup d’envoi</dt>
+            <dt>Début</dt>
             <dd>{dateLabel(event.kickoff_at)}</dd>
           </div>
         )}

@@ -131,7 +131,7 @@ export function EventEditor({
         ? [
             {
               name: 'kickoff_at',
-              label: 'Coup d’envoi',
+              label: 'Début',
               type: 'datetime-fr' as const,
               required: true,
             },
