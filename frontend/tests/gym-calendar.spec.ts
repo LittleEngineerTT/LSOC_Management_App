@@ -34,7 +34,7 @@ test('calendrier des gymnases : créneaux libres, complet, dépassement et déta
   await page.goto('/app/planning?gymnase=g1&semaine=2026-10-12');
   const week = page.getByRole('region', { name: 'Calendrier de disponibilité de la semaine' });
   await expect(week.getByRole('region', { name: 'Lundi 12 octobre' })).toContainText('3 libres sur 3');
-  await week.getByLabel('Grille horaire des disponibilités, défilement horizontal et vertical').scrollIntoViewIfNeeded();
+  await week.getByLabel('Grille horaire des disponibilités, défilement vertical').scrollIntoViewIfNeeded();
   await expect(week.getByRole('region', { name: 'Lundi 12 octobre' }).getByText('3 libres sur 3')).toBeInViewport();
   await expect(week.getByRole('region', { name: 'Jeudi 15 octobre' })).toContainText('1 libre sur 3');
   await expect(week.locator('.gym-capacity-band.gym-full').first()).toContainText('Complet');
@@ -77,8 +77,9 @@ test('calendrier des gymnases utilisable de 320 à 2560 px', async ({ page }, in
       await expect(page.getByRole('region', { name: 'Disponibilités du Mercredi 14 octobre' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${vue} ${width}px`).toBe(true);
       if (vue === 'semaine') {
-        const scroller = page.getByLabel('Grille horaire des disponibilités, défilement horizontal et vertical');
-        expect(await scroller.evaluate((node) => node.scrollWidth > node.clientWidth || innerWidth >= 1920)).toBe(true);
+        const scroller = page.getByLabel('Grille horaire des disponibilités, défilement vertical');
+        // Les sept jours tiennent dans la largeur : pas de défilement horizontal de la grille.
+        expect(await scroller.evaluate((node) => node.scrollWidth <= node.clientWidth), `grille ${width}px`).toBe(true);
       }
     }
   }

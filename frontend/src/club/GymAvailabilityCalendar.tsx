@@ -2,7 +2,6 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Block, Capacity, Event } from '../admin/types';
 import { dayLabel, today, validDay } from './calendar';
-import { HOUR_HEIGHT } from './calendarLayout';
 import type { CalendarMode } from './CalendarNavigation';
 import { EventOrigin, eventStatus, statusClass, statusLabels, useEventLink } from './events';
 import { gymSlotTime, placeGymBookings, splitGymIntervals, type GymDaySlot } from './gymCalendar';
@@ -10,6 +9,8 @@ import './calendar.css';
 import './gymCalendar.css';
 
 type CapacitySlot = Capacity['segments'][number];
+// Semaine compacte : les sept jours tiennent dans la largeur, heures resserrées ; on zoome au besoin.
+const HOUR_HEIGHT = 30;
 type Booking = { type: 'event'; value: Event } | { type: 'block'; value: Block };
 const weekdayFormat = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'short' });
 const weekday = (day: string) => weekdayFormat.format(new Date(`${day}T12:00:00Z`));
@@ -237,32 +238,11 @@ function GymWeek({
   }, []);
   return (
     <section className="calendar-week" aria-label="Calendrier de disponibilité de la semaine">
-      <div className="calendar-mobile-days" role="group" aria-label="Choisir un jour">
-        {days.map((day) => (
-          <button
-            className="admin-button"
-            key={day}
-            aria-pressed={selected === day}
-            onClick={() => {
-              select(day);
-              const container = scroll.current;
-              const column = container?.querySelector<HTMLElement>(`[data-gym-day="${day}"]`);
-              if (container && column)
-                container.scrollTo({ left: column.offsetLeft - 48, behavior: 'smooth' });
-            }}
-          >
-            {weekday(day)} {Number(day.slice(8))}
-          </button>
-        ))}
-      </div>
-      <p className="calendar-mobile-hint">
-        Faites glisser la grille pour voir les autres jours et horaires.
-      </p>
       <div
         className="calendar-week-scroll"
         ref={scroll}
         tabIndex={0}
-        aria-label="Grille horaire des disponibilités, défilement horizontal et vertical"
+        aria-label="Grille horaire des disponibilités, défilement vertical"
       >
         <div
           className="calendar-week-grid gym-week-grid"
@@ -333,7 +313,7 @@ function GymWeek({
                         left: `calc(${(slot.lane / slot.lanes) * 100}% + 2px)`,
                         width: `calc(${100 / slot.lanes}% - 4px)`,
                         height:
-                          (Math.max(slot.endMinute - slot.startMinute, 150) * HOUR_HEIGHT) / 60,
+                          (Math.max(slot.endMinute - slot.startMinute, 120) * HOUR_HEIGHT) / 60,
                       }}
                     />
                   ))}
