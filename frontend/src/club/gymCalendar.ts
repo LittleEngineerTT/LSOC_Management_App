@@ -41,7 +41,8 @@ export function splitGymIntervals<T extends GymInterval>(
 }
 export function gymSlotTime(slot: Pick<GymDaySlot<unknown>, 'startMinute' | 'endMinute'>): string {
   const format = (minutes: number) =>
-    `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    // Minuit s’affiche 00:00, jamais 24:00.
+    `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   return `${format(slot.startMinute)} – ${format(slot.endMinute)}`;
 }
 

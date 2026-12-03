@@ -33,12 +33,15 @@ test('calendrier des gymnases : créneaux libres, complet, dépassement et déta
   const calls = await prepare(page);
   await page.goto('/app/planning?gymnase=g1&semaine=2026-10-12');
   const week = page.getByRole('region', { name: 'Calendrier de disponibilité de la semaine' });
-  await expect(week.getByRole('region', { name: 'Lundi 12 octobre' })).toContainText('3 libres sur 3');
-  await week.getByLabel('Grille horaire des disponibilités, défilement vertical').scrollIntoViewIfNeeded();
-  await expect(week.getByRole('region', { name: 'Lundi 12 octobre' }).getByText('3 libres sur 3')).toBeInViewport();
-  await expect(week.getByRole('region', { name: 'Jeudi 15 octobre' })).toContainText('1 libre sur 3');
-  await expect(week.locator('.gym-capacity-band.gym-full').first()).toContainText('Complet');
-  await expect(week.locator('.gym-capacity-band.gym-excess')).toContainText('Complet · 1 terrain en excès');
+  // Bandeaux de couleur seule ; « N libres sur N » reste au survol.
+  await expect(week.getByRole('region', { name: 'Lundi 12 octobre' })).not.toContainText('libre');
+  await expect(week.getByRole('region', { name: 'Lundi 12 octobre' }).getByTitle(/3 libres sur 3/)).toHaveCount(1);
+  await expect(week.getByRole('region', { name: 'Lundi 12 octobre' }).getByTitle(/3 libres sur 3/)).toBeVisible();
+  await expect(week.getByRole('region', { name: 'Jeudi 15 octobre' }).getByTitle(/1 libre sur 3/)).toHaveCount(1);
+  await expect(week.locator('.gym-capacity-band.gym-full').first()).toHaveAttribute('title', /Complet$/);
+  await expect(week.locator('.gym-capacity-band.gym-excess')).toHaveAttribute('title', /Complet · 1 terrain en excès/);
+  // Bandeaux de couleur seule, sans texte.
+  await expect(week.locator('.gym-capacity-band').first()).toHaveText('');
   await expect(week.getByRole('link', { name: /Séance locale/ })).toHaveClass(/origin-local/);
   await expect(week.getByRole('link', { name: /Match fédéral/ })).toHaveClass(/origin-ffvb/);
   await page.getByRole('button', { name: 'Mois', exact: true }).click();
@@ -46,7 +49,7 @@ test('calendrier des gymnases : créneaux libres, complet, dépassement et déta
   await expect(month.getByRole('button', { name: /Voir les disponibilités/ })).toHaveCount(42);
   await month.getByRole('button', { name: /Voir les disponibilités du Mercredi 14 octobre/ }).click();
   const detail = page.getByRole('region', { name: 'Disponibilités du Mercredi 14 octobre' });
-  await expect(detail).toContainText('00:00 – 24:00');
+  await expect(detail).toContainText('00:00 – 00:00');
   await expect(detail).toContainText('1 libre sur 3');
   await expect(detail).toContainText('Travaux de peinture');
   await expect(detail.getByRole('link', { name: /Travaux/ })).toHaveCount(0);
@@ -77,9 +80,14 @@ test('calendrier des gymnases utilisable de 320 à 2560 px', async ({ page }, in
       await expect(page.getByRole('region', { name: 'Disponibilités du Mercredi 14 octobre' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${vue} ${width}px`).toBe(true);
       if (vue === 'semaine') {
-        const scroller = page.getByLabel('Grille horaire des disponibilités, défilement vertical');
-        // Les sept jours tiennent dans la largeur : pas de défilement horizontal de la grille.
-        expect(await scroller.evaluate((node) => node.scrollWidth <= node.clientWidth), `grille ${width}px`).toBe(true);
+        const grid = page.getByLabel('Grille horaire des disponibilités', { exact: true });
+        // 08:00 – 00:00 tient en hauteur. En largeur : les sept jours sur ordinateur ; quatre sur
+        // téléphone, le reste de la semaine défilant dans le calendrier.
+        // Mesure répétée le temps que la mise en page se stabilise ; 1 px toléré pour les arrondis.
+        await expect.poll(() => grid.evaluate((node) => node.scrollHeight - node.clientHeight), { message: `hauteur ${width}px : dépassement en px` }).toBeLessThanOrEqual(1);
+        const size = await grid.evaluate((node) => ({ scrollWidth: node.scrollWidth, clientWidth: node.clientWidth }));
+        if (width > 900) expect(size.scrollWidth <= size.clientWidth, `grille ${width}px`).toBe(true);
+        else expect(size.scrollWidth / size.clientWidth, `quatre jours ${width}px`).toBeGreaterThan(1.5);
       }
     }
   }

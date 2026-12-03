@@ -207,3 +207,15 @@ it('filtre le planning par équipe organisatrice', async () => {
   expect(within(calendar).getByRole('link', { name: /Entraînement local/ })).toBeInTheDocument();
   expect(within(calendar).queryByRole('link', { name: /Match fédéral/ })).not.toBeInTheDocument();
 });
+
+it('la grille de la semaine commence à 08:00 et masque la partie après minuit d’un événement', async () => {
+  // Mercredi 20:00 → jeudi 01:00 (Paris) : seule la soirée du mercredi est dans la grille.
+  open('/app/planning?semaine=2026-10-12', [{ ...events[0]!, starts_at: '2026-10-14T18:00:00Z', ends_at: '2026-10-14T23:00:00Z' }]);
+  const week = await screen.findByRole('region', { name: 'Calendrier de la semaine' });
+  expect(week.querySelector('.calendar-hours')).toHaveTextContent(/^08:00.*00:00$/);
+  expect(week.querySelector('.calendar-hours')).not.toHaveTextContent('24:00');
+  expect(week.querySelector('.calendar-hours')).not.toHaveTextContent('07:00');
+  const column = (name: string) => within(week).getByRole('region', { name });
+  expect(within(column('Mercredi 14 octobre')).getByText('Entraînement local')).toBeInTheDocument();
+  expect(column('Jeudi 15 octobre')).toHaveTextContent('Aucun événement');
+});

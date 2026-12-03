@@ -26,13 +26,14 @@
   --capacity-bg: #fce8eb;
   --capacity-border: #dd98a0;
 }
+/* Violet : une indisponibilité ne se confond pas avec un créneau complet (jaune). */
 .gym-block {
-  --origin-color: #825c13;
-  --origin-bg: #fff3d7;
-  color: #825c13;
+  --origin-color: #6b3fa0;
+  --origin-bg: #f1eafa;
+  color: #6b3fa0;
 }
-/* Semaine compacte : les sept jours tiennent toujours dans la largeur, sans défilement
-   horizontal, du téléphone au grand écran ; l’utilisateur zoome au besoin. */
+/* Semaine compacte : sur ordinateur et tablette, les sept jours tiennent dans la largeur, sans
+   défilement horizontal ; l’utilisateur zoome au besoin. */
 .calendar-week-grid.gym-week-grid {
   min-width: 0;
   grid-template-columns: 34px repeat(7, minmax(0, 1fr));
@@ -63,35 +64,22 @@
   outline: 2px solid #285ca2;
   outline-offset: -2px;
 }
+/* Capacité : fin bandeau de couleur à gauche du jour, sans texte (détail au survol et dans
+   la journée sélectionnée) ; les réservations prennent le reste de la colonne. */
 .gym-capacity-track {
   position: absolute;
-  inset: 0 64% 0 0;
+  inset: 0 auto 0 1px;
+  width: 4px;
 }
 .gym-capacity-band {
   position: absolute;
-  left: 1px;
-  right: 1px;
-  border: 1px solid var(--capacity-border);
-  background: var(--capacity-bg);
-  padding: 2px;
-  overflow: clip;
-  font-size: 10px;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.gym-capacity-band > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  position: sticky;
-  top: 42px;
-}
-.gym-capacity-band small {
-  font-size: 9px;
+  inset-inline: 0;
+  border-radius: 2px;
+  background: var(--capacity-border);
 }
 .gym-booking-track {
   position: absolute;
-  inset: 0 2px 0 36%;
+  inset: 0 2px 0 7px;
 }
 .gym-booking-track .gym-booking {
   position: absolute;
@@ -99,7 +87,6 @@
   padding: 2px 3px;
   font-size: 10px;
   line-height: 1.2;
-  overflow-wrap: anywhere;
 }
 .gym-booking-content {
   display: flex;
@@ -166,11 +153,17 @@
   font-size: 13px;
 }
 @media (max-width: 900px) {
+  /* Sur téléphone, quatre jours dans la largeur ; le reste de la semaine défile
+     horizontalement dans le calendrier, la colonne des heures restant visible. */
+  .calendar-week-scroll.gym-week-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
   .calendar-week-grid.gym-week-grid {
     min-width: 0;
+    width: calc(34px + (100% - 34px) * 7 / 4);
   }
-  /* Sur téléphone, seuls le nombre de terrains libres et les titres restent dans la grille. */
-  .gym-capacity-band small,
+  /* Sur téléphone, seuls les bandeaux de couleur et les titres restent dans la grille. */
   .gym-booking-track .gym-booking-content > span {
     display: none;
   }
@@ -180,11 +173,7 @@
     border-width: 0 0 0 2px;
   }
   .gym-booking-track {
-    left: 30%;
     right: 1px;
-  }
-  .gym-capacity-track {
-    right: 70%;
   }
   .gym-week-grid .calendar-day-heading strong {
     font-size: 13px;

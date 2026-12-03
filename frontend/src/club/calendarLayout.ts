@@ -4,6 +4,14 @@ import { addDays, dayStart, mondayOf } from './calendar';
 
 export const HOUR_HEIGHT = 48;
 export const MIN_EVENT_MINUTES = 90;
+/** Début des grilles horaires : la nuit (00:00 – 08:00) n’y est pas affichée. */
+export const DAY_START_MINUTE = 8 * 60;
+
+/** Partie d’un créneau visible dans la grille (à partir de 08:00), ou null s’il finit avant. */
+export function clipToDay<T extends { startMinute: number; endMinute: number }>(item: T): T | null {
+  if (item.endMinute <= DAY_START_MINUTE) return null;
+  return { ...item, startMinute: Math.max(item.startMinute, DAY_START_MINUTE) };
+}
 
 export interface CalendarSegment {
   event: Event;

@@ -41,15 +41,21 @@ function open(path = '/app/planning?gymnase=g1&semaine=2026-10-12', cancelled = 
 it('présente les terrains libres dans des colonnes horaires et conserve les origines et liens', async () => {
   open();
   const week = await screen.findByRole('region', { name: 'Calendrier de disponibilité de la semaine' });
-  expect(within(week).getByRole('region', { name: 'Lundi 12 octobre' })).toHaveTextContent('3 libres sur 3');
+  expect(within(week).getByRole('region', { name: 'Lundi 12 octobre' })).not.toHaveTextContent('libre');
+  // La grille commence à 08:00, sans défilement : la nuit n’est pas affichée.
+  expect(week.querySelector('.calendar-hours')).toHaveTextContent(/^08:00.*23:0000:00$/);
+  expect(week.querySelector('.calendar-hours')).not.toHaveTextContent(/07:00|24:00/);
   const wednesday = within(week).getByRole('region', { name: 'Mercredi 14 octobre' });
-  expect(wednesday).toHaveTextContent('1 libre sur 3');
+  expect(wednesday).not.toHaveTextContent('libre');
   expect(within(wednesday).getByRole('link', { name: /Séance locale/ })).toHaveClass('origin-local');
   expect(within(wednesday).getByRole('link', { name: /Match fédéral/ })).toHaveClass('origin-ffvb');
   expect(within(wednesday).getByRole('link', { name: /Séance locale/ }).style.left).not.toBe(within(wednesday).getByRole('link', { name: /Match fédéral/ }).style.left);
   expect(within(wednesday).getByText('Travaux')).toBeInTheDocument();
   expect(within(wednesday).queryByRole('link', { name: /Travaux/ })).not.toBeInTheDocument();
-  expect(within(week).getByRole('region', { name: 'Vendredi 16 octobre' })).toHaveTextContent('Complet · 1 terrain en excès');
+  // Bandeaux de couleur seule : le texte n’est plus qu’au survol.
+  const friday = within(week).getByRole('region', { name: 'Vendredi 16 octobre' });
+  expect(friday).not.toHaveTextContent('Complet');
+  expect(within(friday).getByTitle(/Complet · 1 terrain en excès/)).toHaveClass('gym-excess');
 });
 
 it('découpe les changements d’heure de Paris et exclut le lendemain d’une fin à minuit', () => {
@@ -64,7 +70,7 @@ it('découpe les changements d’heure de Paris et exclut le lendemain d’une f
 it('répartit la capacité et les indisponibilités sur chaque jour avec une fin exclusive', async () => {
   open();
   const week = await screen.findByRole('region', { name: 'Calendrier de disponibilité de la semaine' });
-  expect(within(week).getByRole('region', { name: 'Jeudi 15 octobre' })).toHaveTextContent('1 libre sur 3');
+  expect(within(within(week).getByRole('region', { name: 'Jeudi 15 octobre' })).getByTitle(/1 libre sur 3/)).toBeInTheDocument();
   expect(within(week).getByRole('region', { name: 'Jeudi 15 octobre' })).toHaveTextContent('Travaux');
   expect(within(week).getByRole('region', { name: 'Vendredi 16 octobre' })).not.toHaveTextContent('Travaux');
 });
@@ -75,7 +81,7 @@ it('charge 42 jours au mois et détaille les créneaux du jour choisi', async ()
   expect(within(month).getAllByRole('button', { name: /Voir les disponibilités/ })).toHaveLength(42);
   await userEvent.click(within(month).getByRole('button', { name: /Voir les disponibilités du Jeudi 15 octobre/ }));
   const details = screen.getByRole('region', { name: 'Disponibilités du Jeudi 15 octobre' });
-  expect(details).toHaveTextContent('00:00 – 24:00');
+  expect(details).toHaveTextContent('00:00 – 00:00');
   expect(details).toHaveTextContent('1 libre sur 3');
   expect(details).toHaveTextContent('Travaux');
   expect(fetchMock.mock.calls.some(([input]) => {
@@ -105,7 +111,8 @@ it('signale une séance annulée sans recalculer l’occupation renvoyée par le
   const week = await screen.findByRole('region', { name: 'Calendrier de disponibilité de la semaine' });
   const day = within(week).getByRole('region', { name: 'Mercredi 14 octobre' });
   expect(within(day).getByRole('link', { name: /Séance locale.*annulé, sans occupation/ })).toHaveClass('cancelled');
-  expect(day).toHaveTextContent('1 libre sur 3');
+  expect(within(day).getByTitle(/1 libre sur 3/)).toBeInTheDocument();
+  expect(day).not.toHaveTextContent('libre');
   expect(day).not.toHaveTextContent('Complet');
 });
 

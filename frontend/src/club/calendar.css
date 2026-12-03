@@ -73,18 +73,14 @@
   min-width: 0;
   margin-bottom: 22px;
 }
+/* La grille tient en entier (08:00 – minuit) : pas de défilement interne, la molette et le
+   doigt font défiler la page même au-dessus du calendrier. */
 .calendar-week-scroll {
   position: relative;
-  overflow: auto;
-  max-height: min(760px, 80vh);
+  overflow: hidden;
   border: 1px solid #d4e0e9;
   border-radius: 10px;
   background: #fff;
-  overscroll-behavior: contain;
-}
-.calendar-week-scroll:focus-visible {
-  outline: 2px solid #285ca2;
-  outline-offset: 3px;
 }
 .calendar-week-grid {
   display: grid;
@@ -245,6 +241,18 @@
 .calendar-time-event {
   position: absolute;
 }
+/* Dans les grilles horaires, le titre passe en premier et occupe toute la hauteur de la carte,
+   coupé entre les mots plutôt qu’au milieu ; le reste s’affiche s’il reste de la place. */
+.calendar-time-event strong,
+.gym-booking-track .gym-booking strong {
+  display: block;
+  order: -1;
+  flex-shrink: 0;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
 .calendar-time-event:hover,
 .calendar-time-event:focus-visible {
   position: absolute;
@@ -329,10 +337,6 @@
   margin-top: 16px;
 }
 /* Planning : la grille de la semaine s’affiche en entier, sans défilement interne. */
-.planning-week .calendar-week-scroll {
-  max-height: none;
-  overflow: hidden;
-}
 .planning-week .calendar-day-heading {
   border: 0;
   border-left: 1px solid #e5edf3;

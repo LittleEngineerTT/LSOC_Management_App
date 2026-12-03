@@ -3,7 +3,14 @@ import { Link } from 'react-router-dom';
 import type { Event } from '../admin/types';
 import { Empty } from '../admin/ui';
 import { dayLabel, eventHours, timeRange, today } from './calendar';
-import { HOUR_HEIGHT, MIN_EVENT_MINUTES, placeSegments, splitEvents } from './calendarLayout';
+import {
+  clipToDay,
+  DAY_START_MINUTE,
+  HOUR_HEIGHT,
+  MIN_EVENT_MINUTES,
+  placeSegments,
+  splitEvents,
+} from './calendarLayout';
 import { useSelectedDay, type CalendarMode } from './CalendarNavigation';
 import {
   EventRow,
@@ -63,12 +70,23 @@ function WeekCalendar({
 }) {
   const current = today();
   const { selected, select } = useSelectedDay(days, anchor);
-  const segments = placeSegments(splitEvents(events, days));
-  const groups = dayGroups(events, days);
-  const startHour = Math.max(
-    0,
-    Math.min(8, ...segments.map((item) => Math.floor(item.startMinute / 60))),
+  // La grille commence à 08:00 : la partie nocturne d’un événement (fin après minuit) est
+  // masquée, l’événement reste dans la liste du jour.
+  const segments = placeSegments(
+    splitEvents(events, days).flatMap((item) => {
+      const visible = clipToDay(item);
+      return visible
+        ? [
+            {
+              ...visible,
+              continuesBefore: item.continuesBefore || visible.startMinute > item.startMinute,
+            },
+          ]
+        : [];
+    }),
   );
+  const groups = dayGroups(events, days);
+  const startHour = DAY_START_MINUTE / 60;
   const endHour = Math.min(
     24,
     Math.max(22, ...segments.map((item) => Math.ceil(item.endMinute / 60))),
@@ -123,7 +141,7 @@ function WeekCalendar({
           <div className="calendar-hours" aria-hidden="true">
             {hours.map((hour) => (
               <span key={hour} style={{ top: (hour - startHour) * HOUR_HEIGHT }}>
-                {String(hour).padStart(2, '0')}:00
+                {String(hour % 24).padStart(2, '0')}:00
               </span>
             ))}
           </div>

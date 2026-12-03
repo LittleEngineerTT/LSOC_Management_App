@@ -1,10 +1,11 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Block, Capacity, Event } from '../admin/types';
 import { dayLabel, today, validDay } from './calendar';
 import type { CalendarMode } from './CalendarNavigation';
 import { EventOrigin, eventStatus, statusClass, statusLabels, useEventLink } from './events';
 import { gymSlotTime, placeGymBookings, splitGymIntervals, type GymDaySlot } from './gymCalendar';
+import { DAY_START_MINUTE } from './calendarLayout';
 import './calendar.css';
 import './gymCalendar.css';
 
@@ -54,7 +55,9 @@ export function GymCalendarLegend({ mode }: { mode: CalendarMode }) {
         </span>
       </div>
       <p className="gym-calendar-help">
-        Nombre de terrains libres par créneau. Sélectionnez un jour pour tous ses détails.{' '}
+        {mode === 'week' &&
+          'Le fin bandeau de couleur de chaque jour indique les terrains libres par créneau.'}{' '}
+        Sélectionnez un jour pour tous ses détails.{' '}
         {mode === 'month' && 'La vue mois indique le minimum de terrains libres dans la journée.'}
       </p>
     </>
@@ -231,24 +234,29 @@ function GymWeek({
   selected: string;
   select: (day: string) => void;
 }) {
-  const scroll = useRef<HTMLDivElement>(null);
-  const placed = placeGymBookings(bookings);
-  useEffect(() => {
-    if (scroll.current) scroll.current.scrollTop = 8 * HOUR_HEIGHT;
-  }, []);
+  // La grille commence à 08:00 et tient en entier, sans défilement : la partie nocturne d’un
+  // créneau (fin après minuit) n’y est pas affichée, le détail du jour la conserve.
+  // Les libellés gardent les heures réelles ; seule la position est coupée à 08:00.
+  const visible = (slot: { endMinute: number }) => slot.endMinute > DAY_START_MINUTE;
+  const start = (minute: number) => Math.max(minute, DAY_START_MINUTE);
+  const top = (minute: number) => ((start(minute) - DAY_START_MINUTE) * HOUR_HEIGHT) / 60;
+  const visibleSlots = slots.filter(visible);
+  const placed = placeGymBookings(bookings.filter(visible));
+  const hours = Array.from(
+    { length: 25 - DAY_START_MINUTE / 60 },
+    (_, index) => index + DAY_START_MINUTE / 60,
+  );
   return (
     <section className="calendar-week" aria-label="Calendrier de disponibilité de la semaine">
       <div
-        className="calendar-week-scroll"
-        ref={scroll}
-        tabIndex={0}
-        aria-label="Grille horaire des disponibilités, défilement vertical"
+        className="calendar-week-scroll gym-week-scroll"
+        aria-label="Grille horaire des disponibilités"
       >
         <div
           className="calendar-week-grid gym-week-grid"
           style={
             {
-              '--calendar-height': `${24 * HOUR_HEIGHT + 20}px`,
+              '--calendar-height': `${((1440 - DAY_START_MINUTE) * HOUR_HEIGHT) / 60 + 20}px`,
               '--hour-height': `${HOUR_HEIGHT}px`,
             } as CSSProperties
           }
@@ -267,9 +275,9 @@ function GymWeek({
             </button>
           ))}
           <div className="calendar-hours" aria-hidden="true">
-            {Array.from({ length: 25 }, (_, hour) => (
-              <span key={hour} style={{ top: hour * HOUR_HEIGHT }}>
-                {String(hour).padStart(2, '0')}:00
+            {hours.map((hour) => (
+              <span key={hour} style={{ top: top(hour * 60) }}>
+                {String(hour % 24).padStart(2, '0')}:00
               </span>
             ))}
           </div>
@@ -282,23 +290,20 @@ function GymWeek({
               onClick={() => select(day)}
             >
               <div className="gym-capacity-track">
-                {slots
+                {visibleSlots
                   .filter((slot) => slot.day === day)
                   .map((slot, index) => (
                     <div
                       key={index}
                       className={`gym-capacity-band gym-${status(slot.item, 'week')}`}
                       style={{
-                        top: (slot.startMinute * HOUR_HEIGHT) / 60,
-                        height: ((slot.endMinute - slot.startMinute) * HOUR_HEIGHT) / 60,
+                        top: top(slot.startMinute),
+                        height: ((slot.endMinute - start(slot.startMinute)) * HOUR_HEIGHT) / 60,
                       }}
                       title={`${gymSlotTime(slot)} · ${capacityLabel(slot.item, capacity, 'week')}`}
-                    >
-                      <span>
-                        <strong>{capacityLabel(slot.item, capacity, 'week')}</strong>
-                        <small>{gymSlotTime(slot)}</small>
-                      </span>
-                    </div>
+                      // Bandeau fin, sa couleur seule : le survol et le détail du jour en
+                      // donnent le texte.
+                    />
                   ))}
               </div>
               <div className="gym-booking-track">
@@ -309,11 +314,17 @@ function GymWeek({
                       key={`${slot.item.type}-${slot.item.value.id}`}
                       slot={slot}
                       style={{
-                        top: (slot.startMinute * HOUR_HEIGHT) / 60,
+                        top: top(slot.startMinute),
                         left: `calc(${(slot.lane / slot.lanes) * 100}% + 2px)`,
                         width: `calc(${100 / slot.lanes}% - 4px)`,
+                        // Deux heures au moins pour lire le titre, sans dépasser minuit.
                         height:
-                          (Math.max(slot.endMinute - slot.startMinute, 120) * HOUR_HEIGHT) / 60,
+                          (Math.min(
+                            Math.max(slot.endMinute - start(slot.startMinute), 120),
+                            1440 - start(slot.startMinute),
+                          ) *
+                            HOUR_HEIGHT) /
+                          60,
                       }}
                     />
                   ))}

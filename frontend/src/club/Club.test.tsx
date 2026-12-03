@@ -177,15 +177,15 @@ it('les gymnases signalent un dépassement et mes équipes présentent mon rôle
   routes['/gymnasiums/g1/availability'] = { gymnasium_id: 'g1', capacity: 3, segments: [{ starts_at: at('18:00'), ends_at: at('19:00'), occupied: 4, available: 0, excess: 1 }] };
   // L’ancienne adresse de l’application Gymnases ouvre le Planning, gymnase choisi conservé.
   open('/app/gymnases?gymnase=g1');
-  // Le jour du créneau est parfois aujourd’hui : il paraît alors aussi dans la journée sélectionnée.
-  expect((await screen.findAllByText('Complet · 1 terrain en excès')).length).toBeGreaterThan(0);
+  // Le bandeau de la semaine porte le détail au survol.
+  expect((await screen.findAllByTitle(/Complet · 1 terrain en excès/)).length).toBeGreaterThan(0);
   expect(screen.getByRole('heading', { name: 'Planning du club' })).toBeInTheDocument();
   expect(screen.getByLabelText('Gymnase')).toHaveValue('g1');
   // Un seul onglet pour un adhérent : pas de barre d’onglets.
   expect(screen.queryByRole('navigation', { name: 'Planning' })).not.toBeInTheDocument();
   expect(within(screen.getByRole('navigation', { name: 'Applications' })).queryByRole('link', { name: 'Gymnases' })).not.toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText('Gymnase'), '');
-  await waitFor(() => expect(screen.queryByText('Complet · 1 terrain en excès')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByTitle(/Complet · 1 terrain en excès/)).not.toBeInTheDocument());
   await userEvent.click(screen.getByRole('link', { name: 'Mes équipes' }));
   const card = (await screen.findByRole('heading', { name: 'Loisir 1' })).closest('section')!;
   expect(within(card).getByText('Joueur')).toBeInTheDocument();
