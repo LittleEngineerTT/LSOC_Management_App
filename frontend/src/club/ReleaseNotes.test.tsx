@@ -4,14 +4,15 @@ import { expect, it } from 'vitest';
 import { ReleaseNotes } from './ReleaseNotes';
 import { release } from './releaseNotes';
 
-it('présente les nouveautés puis les correctifs de la version', () => {
+it('présente les nouveautés de la version', () => {
   render(<MemoryRouter><ReleaseNotes /></MemoryRouter>);
   const card = screen.getByRole('region', { name: 'Quoi de neuf ?' });
   expect(card).toHaveTextContent(`Version ${release.version} · depuis la version ${release.previous}`);
   const features = within(card).getByRole('region', { name: 'Nouveautés' });
   expect(within(features).getAllByRole('listitem')).toHaveLength(release.notes.filter((note) => note.kind === 'feature').length);
   expect(within(features).getByRole('link', { name: 'Voir les résultats' })).toHaveAttribute('href', '/app/notre-club?onglet=resultats');
-  expect(within(card).getByRole('region', { name: 'Correctifs' })).toHaveTextContent('« Voir sur la FFVB » ouvre la poule complète');
+  // Sans correctif dans la version, pas de groupe Correctifs.
+  expect(within(card).queryByRole('region', { name: 'Correctifs' })).not.toBeInTheDocument();
 });
 
 it('n’affiche que les groupes renseignés, et rien sans changement', () => {

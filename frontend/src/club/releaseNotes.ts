@@ -20,8 +20,8 @@ export interface Release {
 // nouveautés majeures et les correctifs visibles, reformulés simplement ; les détails restent
 // dans le CHANGELOG.
 export const release: Release = {
-  version: '0.6.0',
-  previous: '0.5.8',
+  version: '0.7.0',
+  previous: '0.6.0',
   notes: [
     {
       kind: 'feature',
@@ -34,25 +34,6 @@ export const release: Release = {
       title: 'Résultats par section',
       text: 'Choisissez une section pour voir le classement de toutes ses équipes, avec leurs matchs à venir et joués en onglets.',
       link: { to: '/app/notre-club?onglet=resultats', label: 'Voir les résultats' },
-    },
-    {
-      kind: 'feature',
-      title: 'Connecté pendant un mois',
-      text: 'Vous ne devez vous reconnecter qu’après un mois sans utiliser l’application, au lieu d’une semaine.',
-    },
-    {
-      kind: 'feature',
-      title: 'Lien de mot de passe plus durable',
-      text: 'Le lien de réinitialisation du mot de passe transmis par l’administrateur reste valable 7 jours, au lieu d’une heure.',
-    },
-    {
-      kind: 'feature',
-      title: 'Gestion des comptes',
-      text: 'Dans Administration, « Gérer » ouvre le compte juste sous la carte de l’utilisateur.',
-    },
-    {
-      kind: 'fix',
-      title: '« Voir sur la FFVB » ouvre la poule complète, avec les matchs de toutes les équipes.',
     },
   ],
 };
