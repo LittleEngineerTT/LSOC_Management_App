@@ -213,7 +213,7 @@ it('ouvre le classement de l’équipe de l’adresse et annonce l’absence de 
   expect(await screen.findByText('Aucune équipe n’a encore de classement FFVB.')).toBeInTheDocument();
 });
 
-it('liste sous le classement les matchs à venir puis les matchs joués, avec heure, lieu et score', async () => {
+it('présente sous le classement deux onglets, matchs à venir puis matchs joués, avec heure, lieu et score', async () => {
   club.standings = [
     standings('t1', 'Senior Féminin 1', 's1', 'Séniors', 'LSO COLOMBES', [row(5, 'LSO COLOMBES', 5, 3, 2, [0, 1, 1, 0, 1, 0])], [
       { match_code: '2FCA002', kickoff_at: '2026-10-03T18:30:00Z', home_team: 'AS ELAN CHEVILLY-LARUE', away_team: 'LSO COLOMBES', location: null, score: { home_sets: 1, away_sets: 3, set_scores: ['25:18', '19:25', '23:25', '23:25'], points: '90-93' } },
@@ -223,14 +223,20 @@ it('liste sous le classement les matchs à venir puis les matchs joués, avec he
     ]),
   ];
   render(<MemoryRouter initialEntries={['/?onglet=resultats']}><OurClubPage pages={pages} /></MemoryRouter>);
-  const upcoming = await screen.findByRole('region', { name: 'Matchs à venir · Senior Féminin 1' });
+  const tabs = await screen.findByRole('tablist', { name: 'Matchs de Senior Féminin 1' });
+  expect(within(tabs).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Matchs à venir 2', 'Matchs joués 2']);
+  // Les matchs à venir d’abord.
+  expect(within(tabs).getByRole('tab', { name: /Matchs à venir/ })).toHaveAttribute('aria-selected', 'true');
+  const upcoming = screen.getByRole('tabpanel', { name: 'Matchs à venir · Senior Féminin 1' });
   const [next, later] = within(upcoming).getAllByRole('listitem');
   expect(next).toHaveTextContent('15:00');
   expect(next).toHaveTextContent('BUSSY VOLLEY / LSO COLOMBES');
   expect(next).toHaveTextContent('Extérieur');
   expect(next).toHaveTextContent('Lieu : COMPLEXE SPORTIF HERZOG');
   expect(later).toHaveTextContent('Domicile');
-  const played = within(screen.getByRole('region', { name: 'Matchs joués · Senior Féminin 1' })).getAllByRole('listitem');
+  await userEvent.click(within(tabs).getByRole('tab', { name: /Matchs joués/ }));
+  expect(screen.queryByRole('tabpanel', { name: 'Matchs à venir · Senior Féminin 1' })).not.toBeInTheDocument();
+  const played = within(screen.getByRole('tabpanel', { name: 'Matchs joués · Senior Féminin 1' })).getAllByRole('listitem');
   // Le plus récent d’abord.
   // Les équipes, puis la pastille suivie du score.
   expect(played[0]).toHaveTextContent('UGS DRAVEIL JUVISY ATHIS MONTGERON VB - DJAM VB / LSO COLOMBESDéfaite3 – 1');

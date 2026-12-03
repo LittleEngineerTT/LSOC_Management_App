@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLoad } from '../admin/data';
 import { Badge, Empty, LoadState } from '../admin/ui';
@@ -165,31 +165,57 @@ function MatchRow({ match, club }: { match: TeamMatch; club: string }) {
   );
 }
 
-/** Matchs de l’équipe sous son classement : à venir (le plus proche d’abord), puis joués (le
- * plus récent d’abord). Un match passé sans score attend son résultat parmi les matchs à venir. */
+/** Matchs de l’équipe sous son classement, en deux onglets : à venir (le plus proche d’abord),
+ * ouvert par défaut, et joués (le plus récent d’abord). Un match passé sans score attend son
+ * résultat parmi les matchs à venir. */
 function TeamMatches({ item }: { item: TeamStandings }) {
   const club = normalize(item.club_team);
-  const upcoming = item.matches.filter((match) => !match.score);
-  const played = item.matches.filter((match) => match.score).reverse();
-  const group = (title: string, matches: TeamMatch[], empty: string) => (
-    <section className="club-team-matches" aria-label={`${title} · ${item.team_name}`}>
-      <h5>{title}</h5>
-      {matches.length ? (
-        <ul className="club-plain-list club-results-list">
-          {matches.map((match) => (
-            <MatchRow key={match.match_code} match={match} club={club} />
-          ))}
-        </ul>
-      ) : (
-        <p className="club-day-empty">{empty}</p>
-      )}
-    </section>
-  );
+  const [tab, setTab] = useState<'upcoming' | 'played'>('upcoming');
+  const id = useId();
+  const groups = {
+    upcoming: {
+      title: 'Matchs à venir',
+      matches: item.matches.filter((match) => !match.score),
+      empty: 'Aucun match à venir.',
+    },
+    played: {
+      title: 'Matchs joués',
+      matches: item.matches.filter((match) => match.score).reverse(),
+      empty: 'Aucun match joué pour le moment.',
+    },
+  };
+  const current = groups[tab];
   return (
-    <>
-      {group('Matchs à venir', upcoming, 'Aucun match à venir.')}
-      {group('Matchs joués', played, 'Aucun match joué pour le moment.')}
-    </>
+    <div className="club-team-matches">
+      <div className="club-matches-tabs" role="tablist" aria-label={`Matchs de ${item.team_name}`}>
+        {(Object.keys(groups) as (keyof typeof groups)[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`${id}-${key}`}
+            aria-selected={tab === key}
+            aria-controls={`${id}-panel`}
+            className={tab === key ? 'active' : undefined}
+            onClick={() => setTab(key)}
+          >
+            {groups[key].title}{' '}
+            <span className="club-matches-count">{groups[key].matches.length}</span>
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`${id}-panel`} aria-label={`${current.title} · ${item.team_name}`}>
+        {current.matches.length ? (
+          <ul className="club-plain-list club-results-list">
+            {current.matches.map((match) => (
+              <MatchRow key={match.match_code} match={match} club={club} />
+            ))}
+          </ul>
+        ) : (
+          <p className="club-day-empty">{current.empty}</p>
+        )}
+      </div>
+    </div>
   );
 }
 

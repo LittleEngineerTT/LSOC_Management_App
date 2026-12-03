@@ -1021,9 +1021,41 @@ a.club-team-card:focus-visible {
 .club-team-matches {
   margin-top: 18px;
 }
-.club-team-matches h5 {
-  margin: 0 0 8px;
-  font-size: 15px;
+/* Matchs à venir et joués : deux onglets sous le classement. */
+.club-matches-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #dce5eb;
+}
+.club-matches-tabs button {
+  margin-bottom: -1px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #4f6273;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.club-matches-tabs button:hover {
+  color: #1f4e79;
+}
+.club-matches-tabs button.active {
+  border-bottom-color: #1f4e79;
+  color: #1f4e79;
+}
+.club-matches-tabs button:focus-visible {
+  outline: 2px solid #285ca2;
+  outline-offset: -2px;
+}
+.club-matches-count {
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef3f7;
+  font-size: 12px;
 }
 /* Places réservées d’un événement : une ligne par lot, postes cochés en dessous. */
 .club-quota {
