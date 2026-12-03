@@ -102,8 +102,9 @@ function atLimit(event: Event) {
 export function EventRow({ event }: { event: Event }) {
   const { follows, account, guest } = useClub();
   const place = usePlace();
-  const sectionNames = useSectionNames();
+  const teamNames = useTeamNames();
   const link = useEventLink();
+  const teams = teamNames(event.team_ids ?? []);
   return (
     <li
       className={`club-event kind-${event.kind} origin-${event.ffvb_match_id ? 'ffvb' : 'local'}${statusClass(event)}`}
@@ -116,11 +117,11 @@ export function EventRow({ event }: { event: Event }) {
             {kindLabels[event.kind]} · {place(event)}
             {event.courts > 0 && ` · ${event.courts} terrain${event.courts > 1 ? 's' : ''}`}
           </span>
-          <span className="club-event-sections">{sectionNames(event.section_ids).join(', ')}</span>
+          {/* Équipes organisatrices, plutôt que les sections. */}
+          {teams.length > 0 && <span className="club-event-teams">{teams.join(', ')}</span>}
         </span>
         <span className="club-event-badges">
           <StatusBadge event={event} />
-          <EventOrigin event={event} />
           {!guest && event.occupancy_unknown && <Badge tone="warning">Lieu non associé</Badge>}
           {!guest && event.referent_ids.includes(account.id) && <Badge tone="good">Référent</Badge>}
           {!guest && !event.referent_ids.length && <Badge tone="warning">Sans référent</Badge>}

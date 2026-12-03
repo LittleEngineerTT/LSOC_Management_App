@@ -2,15 +2,82 @@ import type { Event } from '../admin/types';
 import { toLocal } from '../admin/time';
 import { addDays, dayStart, mondayOf } from './calendar';
 
-export const HOUR_HEIGHT = 48;
-export const MIN_EVENT_MINUTES = 90;
-/** Début des grilles horaires : la nuit (00:00 – 08:00) n’y est pas affichée. */
-export const DAY_START_MINUTE = 8 * 60;
+/** Mesures communes aux grilles semaine du planning et d’un gymnase : même taille. */
+export const HOUR_HEIGHT = 30;
+/** Hauteur minimale d’une carte, pour lire son titre et son horaire. */
+export const MIN_EVENT_MINUTES = 120;
+/** Marge sous la dernière heure, pour sa graduation. */
+export const GRID_BOTTOM = 20;
+/** Mesures en px d’une carte de grille (bordures et marges, lignes du titre et de l’horaire). */
+export const CARD_METRICS = { chrome: 6, title: 12, time: 12, gap: 1 };
 
-/** Partie d’un créneau visible dans la grille (à partir de 08:00), ou null s’il finit avant. */
-export function clipToDay<T extends { startMinute: number; endMinute: number }>(item: T): T | null {
-  if (item.endMinute <= DAY_START_MINUTE) return null;
-  return { ...item, startMinute: Math.max(item.startMinute, DAY_START_MINUTE) };
+/** Plage horaire affichée par une grille, en minutes depuis minuit ; fin exclusive. */
+export interface HourRange {
+  start: number;
+  end: number;
+}
+/** Sans événement dans la semaine : 08:00 – 22:00. */
+export const DEFAULT_RANGE: HourRange = { start: 8 * 60, end: 22 * 60 };
+
+/**
+ * Plage de la semaine : de l’heure pleine du début le plus tôt à celle qui suit la fin la plus
+ * tardive. La suite d’un événement commencé la veille (après minuit) ne compte pas pour le début :
+ * la nuit reste masquée ; une fin après minuit compte pour minuit.
+ */
+export function weekRange(segments: CalendarSegment[]): HourRange {
+  const starts = segments.filter((item) => !item.continuesBefore).map((item) => item.startMinute);
+  if (!starts.length) return DEFAULT_RANGE;
+  const start = Math.floor(Math.min(...starts) / 60) * 60;
+  const ends = segments.filter((item) => item.endMinute > start).map((item) => item.endMinute);
+  return { start, end: Math.min(1440, Math.ceil(Math.max(...ends) / 60) * 60) };
+}
+/** Hauteur de la grille pour cette plage. */
+export function gridHeight(range: HourRange): number {
+  return ((range.end - range.start) * HOUR_HEIGHT) / 60 + GRID_BOTTOM;
+}
+/** Position d’une minute dans la grille. */
+export function gridTop(minute: number, range: HourRange): number {
+  return ((Math.max(minute, range.start) - range.start) * HOUR_HEIGHT) / 60;
+}
+/** Créneau affiché dans la plage : il finit après son début et commence avant sa fin. */
+export function inRange(item: { startMinute: number; endMinute: number }, range: HourRange) {
+  return item.endMinute > range.start && item.startMinute < range.end;
+}
+/** Hauteur d’une carte : au moins MIN_EVENT_MINUTES, sans dépasser la fin de la plage. */
+export function cardHeight(
+  item: { startMinute: number; endMinute: number },
+  range: HourRange,
+): number {
+  const start = Math.max(item.startMinute, range.start);
+  const minutes = Math.min(
+    Math.max(Math.min(item.endMinute, range.end) - start, MIN_EVENT_MINUTES),
+    range.end - start,
+  );
+  return (minutes * HOUR_HEIGHT) / 60;
+}
+/** Heures pleines de la plage, graduations de la grille. */
+export function rangeHours(range: HourRange): number[] {
+  return Array.from(
+    { length: (range.end - range.start) / 60 + 1 },
+    (_, index) => range.start / 60 + index,
+  );
+}
+
+/**
+ * Lignes de titre d’une carte de grille horaire : tout l’espace sauf les dernières lignes,
+ * gardées pour l’horaire et, d’un match, son début (`reserved`). Les mesures en px reprennent
+ * le CSS de la carte (bordures et marges intérieures, hauteur de ligne du titre et des lignes
+ * réservées, écart entre deux lignes).
+ */
+export function titleLines(
+  height: number,
+  card: { chrome: number; title: number; time: number; gap: number },
+  reserved = 1,
+): number {
+  return Math.max(
+    1,
+    Math.floor((height - card.chrome - reserved * (card.time + card.gap)) / card.title),
+  );
 }
 
 export interface CalendarSegment {

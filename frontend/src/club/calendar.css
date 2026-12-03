@@ -73,7 +73,7 @@
   min-width: 0;
   margin-bottom: 22px;
 }
-/* La grille tient en entier (08:00 – minuit) : pas de défilement interne, la molette et le
+/* La grille tient en entier (plage horaire des événements de la semaine) : pas de défilement interne, la molette et le
    doigt font défiler la page même au-dessus du calendrier. */
 .calendar-week-scroll {
   position: relative;
@@ -82,9 +82,12 @@
   border-radius: 10px;
   background: #fff;
 }
+/* Grille semaine compacte, la même pour le planning du club et celui d’un gymnase : sur
+   ordinateur et tablette, les sept jours tiennent dans la largeur ; l’utilisateur zoome au
+   besoin. */
 .calendar-week-grid {
   display: grid;
-  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 34px repeat(7, minmax(0, 1fr));
   position: relative;
   align-items: stretch;
 }
@@ -95,13 +98,13 @@
   z-index: 3;
   background: #f6f9fc;
   border-bottom: 1px solid #d4e0e9;
-  min-height: 66px;
+  min-height: 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 12px;
+  font-size: 11px;
 }
 .calendar-corner {
   left: 0;
@@ -113,7 +116,7 @@
   border-left: 1px solid #e5edf3;
 }
 .calendar-day-heading strong {
-  font-size: 20px;
+  font-size: 15px;
 }
 .calendar-day-heading.today {
   background: #e9f1fc;
@@ -129,8 +132,8 @@
 }
 .calendar-hours span {
   position: absolute;
-  right: 5px;
-  font-size: 10px;
+  right: 3px;
+  font-size: 9px;
   color: #637789;
   font-variant-numeric: tabular-nums;
 }
@@ -240,18 +243,31 @@
 }
 .calendar-time-event {
   position: absolute;
+  gap: 1px;
+  padding: 2px 3px;
+  font-size: 10px;
 }
-/* Dans les grilles horaires, le titre passe en premier et occupe toute la hauteur de la carte,
-   coupé entre les mots plutôt qu’au milieu ; le reste s’affiche s’il reste de la place. */
+/* Dans les grilles horaires, le titre passe en premier et prend toute la hauteur de la carte
+   sauf la dernière ligne, gardée pour l’horaire : --title-lines (calculé d’après la hauteur de la
+   carte) le tronque par « … », coupé entre les mots. Le reste suit s’il reste de la place.
+   Hauteurs de ligne fixes : le calcul de --title-lines les reprend. */
 .calendar-time-event strong,
 .gym-booking-track .gym-booking strong {
-  display: block;
-  order: -1;
+  order: -2;
   flex-shrink: 0;
-  -webkit-line-clamp: unset;
-  overflow: visible;
+  -webkit-line-clamp: var(--title-lines, 2);
   overflow-wrap: break-word;
   hyphens: auto;
+}
+.calendar-time-event strong {
+  line-height: 12px;
+}
+/* Lignes réservées sous le titre : l’horaire, puis le début d’un match. */
+.calendar-time-event .calendar-event-hours,
+.calendar-time-event .calendar-kickoff {
+  order: -1;
+  flex-shrink: 0;
+  line-height: 12px;
 }
 .calendar-time-event:hover,
 .calendar-time-event:focus-visible {
@@ -260,10 +276,7 @@
 .calendar-continuation {
   font-size: 10px;
 }
-.calendar-mobile-days,
-.calendar-mobile-hint {
-  display: none;
-}
+
 .calendar-month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -336,14 +349,14 @@
 .calendar-selected-day {
   margin-top: 16px;
 }
-/* Planning : la grille de la semaine s’affiche en entier, sans défilement interne. */
+/* En-têtes de jour du planning : boutons qui sélectionnent le jour. */
 .planning-week .calendar-day-heading {
   border: 0;
   border-left: 1px solid #e5edf3;
   border-bottom: 1px solid #d4e0e9;
   color: #182d3e;
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
 }
 .planning-week .calendar-day-heading.today {
@@ -362,70 +375,8 @@
 .planning-week .calendar-time-column.selected-day {
   box-shadow: inset 0 0 0 2px #285ca2;
 }
-.calendar-mobile-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  padding: 6px 0;
-  border: 1px solid #d4e0e9;
-  border-radius: 8px;
-  background: #fff;
-  color: #182d3e;
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-.calendar-mobile-day strong {
-  font-size: 16px;
-  line-height: 1.1;
-}
-.calendar-mobile-day.today {
-  color: #285ca2;
-}
-.calendar-mobile-day[aria-pressed='true'] {
-  border-color: #285ca2;
-  background: #285ca2;
-  color: #fff;
-}
-.calendar-mobile-day:focus-visible {
-  outline: 2px solid #285ca2;
-  outline-offset: 2px;
-}
-.calendar-mobile-day .calendar-month-dots {
-  display: flex;
-  gap: 3px;
-  min-height: 6px;
-}
-.calendar-mobile-day .calendar-dot {
-  width: 5px;
-  height: 5px;
-}
-.calendar-mobile-day[aria-pressed='true'] .calendar-dot {
-  box-shadow: 0 0 0 1px #fff;
-}
+
 @media (max-width: 900px) {
-  .calendar-week-grid {
-    min-width: 1218px;
-    grid-template-columns: 48px repeat(7, minmax(0, 1fr));
-  }
-  .calendar-mobile-days {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-  .calendar-mobile-days .admin-button {
-    flex: 1 0 65px;
-    font-size: 12px;
-  }
-  .calendar-mobile-hint {
-    display: block;
-    font-size: 12px;
-    color: #637789;
-    margin: 0 0 8px;
-  }
   .calendar-month-day {
     min-height: 65px;
     padding: 0;
@@ -456,16 +407,23 @@
     height: 5px;
   }
 }
-/* Planning sur téléphone : les sept jours tiennent en largeur et le jour choisi s’affiche
-   en liste, à la place de la grille horaire qui obligeait à défiler. */
+/* Téléphone, club comme gymnase : quatre jours dans la largeur, le reste de la semaine défilant
+   dans le calendrier (colonne des heures fixe) ; le jour choisi s’affiche en liste dessous. */
 @media (max-width: 900px) {
-  .planning-week .calendar-week-scroll {
-    display: none;
+  .calendar-week-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
   }
-  .planning-week .calendar-mobile-days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 4px;
+  .calendar-week-grid {
+    width: calc(34px + (100% - 34px) * 7 / 4);
+  }
+  .calendar-day-heading strong {
+    font-size: 13px;
+  }
+  /* Colonnes étroites : sans marge intérieure, le titre garde sa place, même à plusieurs. */
+  .calendar-time-event {
+    padding: 1px;
+    border-width: 0 0 0 2px;
   }
   .planning-week .calendar-selected-day {
     margin-top: 8px;

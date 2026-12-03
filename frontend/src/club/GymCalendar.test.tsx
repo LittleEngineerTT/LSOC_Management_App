@@ -42,9 +42,8 @@ it('présente les terrains libres dans des colonnes horaires et conserve les ori
   open();
   const week = await screen.findByRole('region', { name: 'Calendrier de disponibilité de la semaine' });
   expect(within(week).getByRole('region', { name: 'Lundi 12 octobre' })).not.toHaveTextContent('libre');
-  // La grille commence à 08:00, sans défilement : la nuit n’est pas affichée.
-  expect(week.querySelector('.calendar-hours')).toHaveTextContent(/^08:00.*23:0000:00$/);
-  expect(week.querySelector('.calendar-hours')).not.toHaveTextContent(/07:00|24:00/);
+  // La plage suit les événements de la semaine (18:00 – 20:00), comme le planning du club.
+  expect(week.querySelector('.calendar-hours')).toHaveTextContent(/^18:0019:0020:00$/);
   const wednesday = within(week).getByRole('region', { name: 'Mercredi 14 octobre' });
   expect(wednesday).not.toHaveTextContent('libre');
   expect(within(wednesday).getByRole('link', { name: /Séance locale/ })).toHaveClass('origin-local');

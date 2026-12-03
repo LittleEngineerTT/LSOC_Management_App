@@ -81,7 +81,7 @@ test('calendrier des gymnases utilisable de 320 à 2560 px', async ({ page }, in
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${vue} ${width}px`).toBe(true);
       if (vue === 'semaine') {
         const grid = page.getByLabel('Grille horaire des disponibilités', { exact: true });
-        // 08:00 – 00:00 tient en hauteur. En largeur : les sept jours sur ordinateur ; quatre sur
+        // La plage de la semaine tient en hauteur. En largeur : les sept jours sur ordinateur ; quatre sur
         // téléphone, le reste de la semaine défilant dans le calendrier.
         // Mesure répétée le temps que la mise en page se stabilise ; 1 px toléré pour les arrondis.
         await expect.poll(() => grid.evaluate((node) => node.scrollHeight - node.clientHeight), { message: `hauteur ${width}px : dépassement en px` }).toBeLessThanOrEqual(1);

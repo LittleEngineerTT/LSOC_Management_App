@@ -2,19 +2,23 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { Event } from '../admin/types';
 import { Empty } from '../admin/ui';
-import { dayLabel, eventHours, timeRange, today } from './calendar';
+import { dayLabel, eventHours, kickoffLabel, today } from './calendar';
 import {
-  clipToDay,
-  DAY_START_MINUTE,
+  CARD_METRICS,
+  cardHeight,
+  gridHeight,
+  gridTop,
   HOUR_HEIGHT,
-  MIN_EVENT_MINUTES,
+  inRange,
   placeSegments,
+  rangeHours,
   splitEvents,
+  titleLines,
+  weekRange,
 } from './calendarLayout';
 import { useSelectedDay, type CalendarMode } from './CalendarNavigation';
 import {
   EventRow,
-  EventOrigin,
   eventStatus,
   kindLabels,
   statusClass,
@@ -70,56 +74,26 @@ function WeekCalendar({
 }) {
   const current = today();
   const { selected, select } = useSelectedDay(days, anchor);
-  // La grille commence à 08:00 : la partie nocturne d’un événement (fin après minuit) est
+  // Plage horaire de la semaine, la même que celle d’un gymnase (weekRange) : du début le plus
+  // tôt à la fin la plus tardive. La partie hors plage d’un événement (nuit après minuit) est
   // masquée, l’événement reste dans la liste du jour.
+  const all = splitEvents(events, days);
+  const range = weekRange(all);
   const segments = placeSegments(
-    splitEvents(events, days).flatMap((item) => {
-      const visible = clipToDay(item);
-      return visible
-        ? [
-            {
-              ...visible,
-              continuesBefore: item.continuesBefore || visible.startMinute > item.startMinute,
-            },
-          ]
-        : [];
-    }),
+    all
+      .filter((item) => inRange(item, range))
+      .map((item) => ({ ...item, startMinute: Math.max(item.startMinute, range.start) })),
   );
   const groups = dayGroups(events, days);
-  const startHour = DAY_START_MINUTE / 60;
-  const endHour = Math.min(
-    24,
-    Math.max(22, ...segments.map((item) => Math.ceil(item.endMinute / 60))),
-  );
-  const height = (endHour - startHour) * HOUR_HEIGHT + (MIN_EVENT_MINUTES * HOUR_HEIGHT) / 60;
-  const hours = Array.from({ length: endHour - startHour + 1 }, (_, index) => startHour + index);
+  const hours = rangeHours(range);
   return (
     <section className="calendar-week planning-week" aria-label="Calendrier de la semaine">
-      {/* Sur téléphone, la grille horaire laisse place à ces jours et au détail du jour choisi. */}
-      <div className="calendar-mobile-days" role="group" aria-label="Choisir un jour">
-        {days.map((day) => {
-          const items = groups.get(day) ?? [];
-          return (
-            <button
-              key={day}
-              className={`calendar-mobile-day${day === current ? ' today' : ''}`}
-              aria-pressed={day === selected}
-              aria-label={`${dayLabel(day)}, ${items.length} événement${items.length > 1 ? 's' : ''}`}
-              onClick={() => select(day)}
-            >
-              <span>{weekday(day)}</span>
-              <strong>{Number(day.slice(8))}</strong>
-              <OriginDots events={items} />
-            </button>
-          );
-        })}
-      </div>
       <div className="calendar-week-scroll">
         <div
           className="calendar-week-grid"
           style={
             {
-              '--calendar-height': `${height}px`,
+              '--calendar-height': `${gridHeight(range)}px`,
               '--hour-height': `${HOUR_HEIGHT}px`,
             } as CSSProperties
           }
@@ -135,12 +109,11 @@ function WeekCalendar({
             >
               <span>{weekday(day)}</span>
               <strong>{Number(day.slice(8))}</strong>
-              {day === current && <span>Aujourd’hui</span>}
             </button>
           ))}
           <div className="calendar-hours" aria-hidden="true">
             {hours.map((hour) => (
-              <span key={hour} style={{ top: (hour - startHour) * HOUR_HEIGHT }}>
+              <span key={hour} style={{ top: gridTop(hour * 60, range) }}>
                 {String(hour % 24).padStart(2, '0')}:00
               </span>
             ))}
@@ -161,15 +134,19 @@ function WeekCalendar({
                     event={item.event}
                     day={day}
                     className="calendar-time-event"
-                    style={{
-                      top: ((item.startMinute - startHour * 60) * HOUR_HEIGHT) / 60,
-                      height:
-                        (Math.max(item.endMinute - item.startMinute, MIN_EVENT_MINUTES) *
-                          HOUR_HEIGHT) /
-                        60,
-                      left: `calc(${(item.lane / item.lanes) * 100}% + 3px)`,
-                      width: `calc(${100 / item.lanes}% - 6px)`,
-                    }}
+                    style={
+                      {
+                        top: gridTop(item.startMinute, range),
+                        height: cardHeight(item, range),
+                        '--title-lines': titleLines(
+                          cardHeight(item, range),
+                          CARD_METRICS,
+                          item.event.kickoff_at ? 2 : 1,
+                        ),
+                        left: `calc(${(item.lane / item.lanes) * 100}% + 3px)`,
+                        width: `calc(${100 / item.lanes}% - 6px)`,
+                      } as CSSProperties
+                    }
                     continuation={item.continuesBefore || item.continuesAfter}
                   />
                 ))}
@@ -249,16 +226,16 @@ function CalendarEvent({
       aria-label={label}
       title={label}
     >
-      <span className="calendar-event-meta">
-        <EventOrigin event={event} />
-        {status && <span className={`calendar-${status}`}>{statusLabels[status]}</span>}
-      </span>
+      {/* L’origine (FFVB ou local) se lit à la couleur de la carte, sans badge. */}
+      {status && (
+        <span className="calendar-event-meta">
+          <span className={`calendar-${status}`}>{statusLabels[status]}</span>
+        </span>
+      )}
       <strong>{event.title}</strong>
       <span className="calendar-event-hours">{eventHours(event)}</span>
       {event.kickoff_at && (
-        <span className="calendar-kickoff">
-          Coup d’envoi : {timeRange(event.kickoff_at, event.kickoff_at).split(' – ')[0]}
-        </span>
+        <span className="calendar-kickoff">{kickoffLabel(event.kickoff_at)}</span>
       )}
       {continuation && <span className="calendar-continuation">Sur plusieurs jours</span>}
     </Link>

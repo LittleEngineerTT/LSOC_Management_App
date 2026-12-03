@@ -32,24 +32,6 @@
   --origin-bg: #f1eafa;
   color: #6b3fa0;
 }
-/* Semaine compacte : sur ordinateur et tablette, les sept jours tiennent dans la largeur, sans
-   défilement horizontal ; l’utilisateur zoome au besoin. */
-.calendar-week-grid.gym-week-grid {
-  min-width: 0;
-  grid-template-columns: 34px repeat(7, minmax(0, 1fr));
-}
-.gym-week-grid .calendar-corner,
-.gym-week-grid .calendar-day-heading {
-  min-height: 40px;
-  font-size: 11px;
-}
-.gym-week-grid .calendar-day-heading strong {
-  font-size: 15px;
-}
-.gym-week-grid .calendar-hours span {
-  right: 3px;
-  font-size: 9px;
-}
 .gym-day-heading {
   border: 0;
   border-left: 1px solid #e5edf3;
@@ -94,9 +76,11 @@
   gap: 3px;
 }
 .gym-booking-track .gym-booking-content {
-  position: sticky;
-  top: 42px;
   gap: 1px;
+}
+.gym-booking-track .gym-booking strong,
+.gym-booking-track .gym-booking-content > span {
+  line-height: 12px;
 }
 /* Dans la grille, l’essentiel : le titre et l’horaire ; le détail est sous le calendrier. */
 .gym-booking-track .calendar-event-meta,
@@ -153,30 +137,13 @@
   font-size: 13px;
 }
 @media (max-width: 900px) {
-  /* Sur téléphone, quatre jours dans la largeur ; le reste de la semaine défile
-     horizontalement dans le calendrier, la colonne des heures restant visible. */
-  .calendar-week-scroll.gym-week-scroll {
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  .calendar-week-grid.gym-week-grid {
-    min-width: 0;
-    width: calc(34px + (100% - 34px) * 7 / 4);
-  }
-  /* Sur téléphone, seuls les bandeaux de couleur et les titres restent dans la grille. */
-  .gym-booking-track .gym-booking-content > span {
-    display: none;
-  }
-  /* Colonnes étroites : sans marge intérieure, le titre garde sa place, même à plusieurs. */
+  /* Colonnes étroites : comme les cartes du planning (calendar.css). */
   .gym-booking-track .gym-booking {
     padding: 1px;
     border-width: 0 0 0 2px;
   }
   .gym-booking-track {
     right: 1px;
-  }
-  .gym-week-grid .calendar-day-heading strong {
-    font-size: 13px;
   }
   .gym-month-day .calendar-date-button {
     flex-direction: column;

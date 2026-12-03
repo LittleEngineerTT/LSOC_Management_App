@@ -1,17 +1,28 @@
 import { type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Block, Capacity, Event } from '../admin/types';
-import { dayLabel, today, validDay } from './calendar';
+import { dayLabel, kickoffLabel, today, validDay } from './calendar';
 import type { CalendarMode } from './CalendarNavigation';
-import { EventOrigin, eventStatus, statusClass, statusLabels, useEventLink } from './events';
+import { eventStatus, statusClass, statusLabels, useEventLink } from './events';
 import { gymSlotTime, placeGymBookings, splitGymIntervals, type GymDaySlot } from './gymCalendar';
-import { DAY_START_MINUTE } from './calendarLayout';
+import {
+  CARD_METRICS,
+  cardHeight,
+  gridHeight,
+  gridTop,
+  HOUR_HEIGHT,
+  inRange,
+  rangeHours,
+  splitEvents,
+  titleLines,
+  weekRange,
+  type HourRange,
+} from './calendarLayout';
 import './calendar.css';
 import './gymCalendar.css';
 
 type CapacitySlot = Capacity['segments'][number];
 // Semaine compacte : les sept jours tiennent dans la largeur, heures resserrées ; on zoome au besoin.
-const HOUR_HEIGHT = 30;
 type Booking = { type: 'event'; value: Event } | { type: 'block'; value: Block };
 const weekdayFormat = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'short' });
 const weekday = (day: string) => weekdayFormat.format(new Date(`${day}T12:00:00Z`));
@@ -118,6 +129,7 @@ export function GymAvailabilityCalendar({
     <div className="gym-calendar">
       {mode === 'week' ? (
         <GymWeek
+          range={weekRange(splitEvents(events, days))}
           days={days}
           slots={slots}
           bookings={bookings}
@@ -220,6 +232,7 @@ export function GymAvailabilityCalendar({
 }
 
 function GymWeek({
+  range,
   days,
   slots,
   bookings,
@@ -227,6 +240,7 @@ function GymWeek({
   selected,
   select,
 }: {
+  range: HourRange;
   days: string[];
   slots: GymDaySlot<CapacitySlot>[];
   bookings: GymDaySlot<Booking>[];
@@ -234,29 +248,20 @@ function GymWeek({
   selected: string;
   select: (day: string) => void;
 }) {
-  // La grille commence à 08:00 et tient en entier, sans défilement : la partie nocturne d’un
-  // créneau (fin après minuit) n’y est pas affichée, le détail du jour la conserve.
-  // Les libellés gardent les heures réelles ; seule la position est coupée à 08:00.
-  const visible = (slot: { endMinute: number }) => slot.endMinute > DAY_START_MINUTE;
-  const start = (minute: number) => Math.max(minute, DAY_START_MINUTE);
-  const top = (minute: number) => ((start(minute) - DAY_START_MINUTE) * HOUR_HEIGHT) / 60;
-  const visibleSlots = slots.filter(visible);
-  const placed = placeGymBookings(bookings.filter(visible));
-  const hours = Array.from(
-    { length: 25 - DAY_START_MINUTE / 60 },
-    (_, index) => index + DAY_START_MINUTE / 60,
-  );
+  // Même plage et mêmes mesures que le planning du club (calendarLayout). Les libellés gardent
+  // les heures réelles ; seule la position est coupée à la plage, le détail du jour garde tout.
+  const visibleSlots = slots.filter((slot) => inRange(slot, range));
+  const placed = placeGymBookings(bookings.filter((slot) => inRange(slot, range)));
+  const top = (minute: number) => gridTop(minute, range);
+  const hours = rangeHours(range);
   return (
     <section className="calendar-week" aria-label="Calendrier de disponibilité de la semaine">
-      <div
-        className="calendar-week-scroll gym-week-scroll"
-        aria-label="Grille horaire des disponibilités"
-      >
+      <div className="calendar-week-scroll" aria-label="Grille horaire des disponibilités">
         <div
-          className="calendar-week-grid gym-week-grid"
+          className="calendar-week-grid"
           style={
             {
-              '--calendar-height': `${((1440 - DAY_START_MINUTE) * HOUR_HEIGHT) / 60 + 20}px`,
+              '--calendar-height': `${gridHeight(range)}px`,
               '--hour-height': `${HOUR_HEIGHT}px`,
             } as CSSProperties
           }
@@ -298,7 +303,11 @@ function GymWeek({
                       className={`gym-capacity-band gym-${status(slot.item, 'week')}`}
                       style={{
                         top: top(slot.startMinute),
-                        height: ((slot.endMinute - start(slot.startMinute)) * HOUR_HEIGHT) / 60,
+                        height:
+                          ((Math.min(slot.endMinute, range.end) -
+                            Math.max(slot.startMinute, range.start)) *
+                            HOUR_HEIGHT) /
+                          60,
                       }}
                       title={`${gymSlotTime(slot)} · ${capacityLabel(slot.item, capacity, 'week')}`}
                       // Bandeau fin, sa couleur seule : le survol et le détail du jour en
@@ -313,19 +322,19 @@ function GymWeek({
                     <BookingCard
                       key={`${slot.item.type}-${slot.item.value.id}`}
                       slot={slot}
-                      style={{
-                        top: top(slot.startMinute),
-                        left: `calc(${(slot.lane / slot.lanes) * 100}% + 2px)`,
-                        width: `calc(${100 / slot.lanes}% - 4px)`,
-                        // Deux heures au moins pour lire le titre, sans dépasser minuit.
-                        height:
-                          (Math.min(
-                            Math.max(slot.endMinute - start(slot.startMinute), 120),
-                            1440 - start(slot.startMinute),
-                          ) *
-                            HOUR_HEIGHT) /
-                          60,
-                      }}
+                      style={
+                        {
+                          top: top(slot.startMinute),
+                          left: `calc(${(slot.lane / slot.lanes) * 100}% + 2px)`,
+                          width: `calc(${100 / slot.lanes}% - 4px)`,
+                          height: cardHeight(slot, range),
+                          '--title-lines': titleLines(
+                            cardHeight(slot, range),
+                            CARD_METRICS,
+                            slot.item.type === 'event' && slot.item.value.kickoff_at ? 2 : 1,
+                          ),
+                        } as CSSProperties
+                      }
                     />
                   ))}
               </div>
@@ -343,11 +352,8 @@ function BookingCard({ slot, style }: { slot: GymDaySlot<Booking>; style?: CSSPr
   const contents = (
     <div className="gym-booking-content">
       <span className="calendar-event-meta">
-        {slot.item.type === 'event' ? (
-          <EventOrigin event={slot.item.value} />
-        ) : (
-          <span>Indisponible</span>
-        )}
+        {/* L’origine d’un événement se lit à la couleur de la carte, sans badge. */}
+        {slot.item.type === 'block' && <span>Indisponible</span>}
         {slot.item.type === 'event' && eventStatus(slot.item.value) && (
           <span className={`calendar-${eventStatus(slot.item.value)}`}>
             {statusLabels[eventStatus(slot.item.value)!]} · sans occupation
@@ -356,6 +362,9 @@ function BookingCard({ slot, style }: { slot: GymDaySlot<Booking>; style?: CSSPr
       </span>
       <strong>{item.title}</strong>
       <span>{gymSlotTime(slot)}</span>
+      {slot.item.type === 'event' && slot.item.value.kickoff_at && (
+        <span>{kickoffLabel(slot.item.value.kickoff_at)}</span>
+      )}
       <span>
         {item.courts} terrain{item.courts > 1 ? 's' : ''}
       </span>

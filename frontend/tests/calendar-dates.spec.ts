@@ -98,10 +98,10 @@ test('calendrier semaine et mois : couleurs, filtres, sélection et détail cons
   await prepare(page);
   await page.goto('/app/planning?semaine=2026-10-12');
   const calendar = page.getByRole('region', { name: 'Calendrier de la semaine' });
-  // Un clic sur le mercredi le sélectionne : en-tête de la grille, ou bandeau des jours sur téléphone.
-  await calendar.getByRole('button', { name: /^(Voir le )?Mercredi 14 octobre/ }).click();
+  // Un clic sur l’en-tête du mercredi dans la grille le sélectionne (ordinateur et téléphone).
+  await calendar.getByRole('button', { name: 'Voir le Mercredi 14 octobre', exact: true }).click();
   await expect(page).toHaveURL(/jour=2026-10-14/);
-  // Grille horaire (ordinateur) ou liste du jour choisi (téléphone) : seule la partie visible compte.
+  // Grille horaire et liste du jour choisi : seule une carte visible compte.
   const entry = (name: RegExp) => calendar.locator('.calendar-event, .club-event').filter({ hasText: name, visible: true });
   await expect(entry(/Entraînement local/).first()).toHaveClass(/origin-local/);
   await expect(entry(/Match fédéral/).first()).toHaveClass(/origin-ffvb/);

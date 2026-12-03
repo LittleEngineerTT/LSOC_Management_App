@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { AuthApp } from '../auth/AuthApp';
 import { today, dayLabel, addDays, daysBetween, nextAugust31, range } from './calendar';
+import { CARD_METRICS, DEFAULT_RANGE, titleLines, weekRange } from './calendarLayout';
 
 const account = { id: 'm', username: 'camille', first_name: 'Camille', active: true, roles: ['member'], email: null };
 const base = { section_ids: [], team_ids: [] as string[], gymnasium_id: null, location: 'Paré', courts: 1, referent_ids: ['m'], registration_section_ids: [], registration_limit: null, registration_count: 0, starts_at: '2026-10-14T16:00:00Z', ends_at: '2026-10-14T18:00:00Z', cancelled: false, conflict: false, conflict_note: '' };
@@ -44,8 +45,10 @@ it('présente la semaine en calendrier et distingue la provenance du type de sé
   expect(local).toHaveClass('origin-local');
   expect(ffvb).toHaveClass('origin-ffvb');
   expect(within(calendar).getByRole('link', { name: /Match amical local/ })).toHaveClass('origin-local');
-  expect(within(ffvb).getByText('FFVB')).toBeInTheDocument();
-  expect(within(local).getByText('Local')).toBeInTheDocument();
+  // Plus de badge FFVB ou Local sur les cartes : la couleur suffit, le nom accessible le garde.
+  expect(within(calendar).queryByText('FFVB', { exact: true })).not.toBeInTheDocument();
+  expect(within(calendar).queryByText('Local', { exact: true })).not.toBeInTheDocument();
+  expect(ffvb).toHaveAccessibleName(/, FFVB,/);
   expect(within(calendar).getByRole('region', { name: 'Mercredi 14 octobre' })).toBeInTheDocument();
 });
 
@@ -158,10 +161,8 @@ it('change le jour sélectionné de la semaine en cliquant sur un jour', async (
   const detail = within(calendar).getByRole('region', { name: 'Événements du Mercredi 14 octobre' });
   expect(within(detail).getByRole('link', { name: /Match fédéral/ })).toBeInTheDocument();
   expect(within(calendar).getByRole('button', { name: 'Voir le Mercredi 14 octobre' })).toHaveAttribute('aria-pressed', 'true');
-  // Le bandeau des jours (téléphone) sélectionne aussi et indique le nombre d’événements.
-  await userEvent.click(within(calendar).getByRole('button', { name: 'Mardi 13 octobre, 0 événement' }));
-  expect(within(calendar).getByRole('region', { name: 'Événements du Mardi 13 octobre' })).toBeInTheDocument();
-  expect(within(calendar).getByRole('button', { name: 'Mercredi 14 octobre, 3 événements' })).toHaveAttribute('aria-pressed', 'false');
+  // Plus de bandeau des jours sur téléphone : la grille horaire s’y affiche aussi.
+  expect(within(calendar).queryByRole('group', { name: 'Choisir un jour' })).not.toBeInTheDocument();
 });
 
 it('sélectionne un jour en cliquant n’importe où dans sa case du mois', async () => {
@@ -208,14 +209,47 @@ it('filtre le planning par équipe organisatrice', async () => {
   expect(within(calendar).queryByRole('link', { name: /Match fédéral/ })).not.toBeInTheDocument();
 });
 
-it('la grille de la semaine commence à 08:00 et masque la partie après minuit d’un événement', async () => {
-  // Mercredi 20:00 → jeudi 01:00 (Paris) : seule la soirée du mercredi est dans la grille.
+it('la grille suit les événements de la semaine et masque la partie après minuit', async () => {
+  // Mercredi 20:00 → jeudi 01:00 (Paris) : grille de 20:00 à minuit ; la nuit du jeudi est masquée.
   open('/app/planning?semaine=2026-10-12', [{ ...events[0]!, starts_at: '2026-10-14T18:00:00Z', ends_at: '2026-10-14T23:00:00Z' }]);
   const week = await screen.findByRole('region', { name: 'Calendrier de la semaine' });
-  expect(week.querySelector('.calendar-hours')).toHaveTextContent(/^08:00.*00:00$/);
-  expect(week.querySelector('.calendar-hours')).not.toHaveTextContent('24:00');
-  expect(week.querySelector('.calendar-hours')).not.toHaveTextContent('07:00');
+  expect(week.querySelector('.calendar-hours')).toHaveTextContent(/^20:0021:0022:0023:0000:00$/);
   const column = (name: string) => within(week).getByRole('region', { name });
   expect(within(column('Mercredi 14 octobre')).getByText('Entraînement local')).toBeInTheDocument();
   expect(column('Jeudi 15 octobre')).toHaveTextContent('Aucun événement');
+});
+
+it('dans la grille, le titre prend la hauteur de la carte et laisse la dernière ligne à l’horaire', async () => {
+  open();
+  const week = await screen.findByRole('region', { name: 'Calendrier de la semaine' });
+  // 2 h, soit 60 px : 3 lignes de titre de 12 px, l’horaire en dessous.
+  const card = within(within(week).getByRole('region', { name: 'Mercredi 14 octobre' })).getByRole('link', { name: /Entraînement local/ });
+  expect(card.style.getPropertyValue('--title-lines')).toBe('3');
+  expect(titleLines(20, CARD_METRICS)).toBe(1);
+});
+
+it('calcule la plage de la semaine du début le plus tôt à la fin la plus tardive, en heures pleines', () => {
+  const segment = (startMinute: number, endMinute: number, continuesBefore = false) => ({ event: events[0]! as never, day: '2026-10-14', startMinute, endMinute, continuesBefore, continuesAfter: false });
+  expect(weekRange([segment(9 * 60 + 30, 11 * 60), segment(18 * 60, 21 * 60 + 15)])).toEqual({ start: 9 * 60, end: 22 * 60 });
+  // La suite d’un événement de la veille ne fait pas commencer la grille à minuit.
+  expect(weekRange([segment(0, 60, true), segment(19 * 60, 1440)])).toEqual({ start: 19 * 60, end: 1440 });
+  expect(weekRange([])).toEqual(DEFAULT_RANGE);
+});
+
+it('la liste du jour sélectionné indique les équipes organisatrices, pas les sections', async () => {
+  open('/app/planning?semaine=2026-10-12&jour=2026-10-14', [{ ...events[0]!, section_ids: ['s'] as never[], team_ids: ['t1', 't2'] }]);
+  const detail = await screen.findByRole('region', { name: 'Événements du Mercredi 14 octobre' });
+  const row = (await within(detail).findByRole('link', { name: /Entraînement local/ })).closest('li')!;
+  await waitFor(() => expect(row).toHaveTextContent('Seniors M1, Seniors F1'));
+  expect(row).not.toHaveTextContent('Section supprimée');
+});
+
+it('une carte de match garde sous son titre l’horaire et son début, « Début: 19h30 »', async () => {
+  open('/app/planning?semaine=2026-10-12', [{ ...events[1]!, kickoff_at: '2026-10-14T17:30:00Z' } as never]);
+  const week = await screen.findByRole('region', { name: 'Calendrier de la semaine' });
+  const card = await within(week).findByRole('link', { name: /Match fédéral/ });
+  expect(within(card).getByText('Début: 19h30')).toHaveClass('calendar-kickoff');
+  expect(card).not.toHaveTextContent('Coup d’envoi');
+  // 2 h (60 px) : deux lignes réservées (horaire et début), 2 lignes de titre.
+  expect(card.style.getPropertyValue('--title-lines')).toBe('2');
 });
