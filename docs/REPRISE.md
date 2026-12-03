@@ -33,7 +33,7 @@ La spécification se trouve dans [2026-10-09-lsoc-management-design.md](superpow
 
 Dépôt cible : https://github.com/LittleEngineerTT/LSOC_Management_App.git
 
-Stack demandée : backend Python FastAPI avec typage strict, frontend React TypeScript dans un dossier séparé, PostgreSQL et nvm pour Node. `backend/` et `frontend/` existent ; `.nvmrc` recommande Node 22. Le serveur local frontend se lance depuis `frontend/` par `npm run dev`, sur http://localhost:5173 avec proxy `/api` vers le backend Docker.
+Stack demandée : backend Python FastAPI avec typage strict, frontend React TypeScript dans un dossier séparé, PostgreSQL et nvm pour Node. `backend/` et `frontend/` existent ; `.nvmrc` recommande Node 22. Le serveur local frontend se lance depuis `frontend/` par `npm run dev`, sur http://localhost:5173, accessible aussi depuis le réseau local par l’adresse IP de la machine, avec proxy `/api` vers le backend Docker.
 
 ## Prochaine étape
 
