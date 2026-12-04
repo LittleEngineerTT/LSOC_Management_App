@@ -425,7 +425,7 @@ def opened_catalog_target(admin: TestClient, kind: str) -> tuple[str, str, str, 
 
 @pytest.mark.parametrize("kind", ["teams", "sections"])
 @pytest.mark.parametrize("cancelled", [False, True])
-def test_opened_catalog_target_cannot_be_deleted_until_event_is_closed(
+def test_deleting_an_opened_catalog_target_keeps_the_event_without_its_opening(
     admin: TestClient, kind: str, cancelled: bool
 ) -> None:
     section, gym, target, field = opened_catalog_target(admin, kind)
@@ -442,19 +442,16 @@ def test_opened_catalog_target_cannot_be_deleted_until_event_is_closed(
             == 200
         )
         version += 1
-    assert admin.delete(f"/api/v1/{kind}/{target}").status_code == 409
+    # La section ou l’équipe se supprime ; l’événement, organisé par une autre section, reste
+    # sans cette ouverture (modification historisée, version suivante).
+    assert admin.delete(f"/api/v1/{kind}/{target}").status_code == 204
+    kept = admin.get(f"/api/v1/events/{event}").json()
+    assert kept[field] == [] and kept["version"] == version + 1
     updated = admin.patch(
         f"/api/v1/events/{event}",
-        json={"base_version": version, "changes": {"title": "Modification toujours possible"}},
+        json={"base_version": version + 1, "changes": {"title": "Modification toujours possible"}},
     )
     assert updated.status_code == 200, updated.text
-    assert (
-        admin.patch(
-            f"/api/v1/events/{event}", json={"base_version": version + 1, "changes": {field: []}}
-        ).status_code
-        == 200
-    )
-    assert admin.delete(f"/api/v1/{kind}/{target}").status_code == 204
 
 
 @pytest.mark.parametrize("kind", ["teams", "sections"])
@@ -497,7 +494,10 @@ def test_catalog_deletion_waits_for_event_opening_transaction(
         finally:
             release.set()
         assert creation.result(timeout=5) == 201
-        assert deletion.result(timeout=5) == 409
+        # La suppression attend l’ouverture, puis la retire de l’événement créé.
+        assert deletion.result(timeout=5) == 204
+    events_after = admin.get("/api/v1/events").json()
+    assert len(events_after) == 1 and events_after[0][field] == []
 
 
 def test_description_follows_the_accepted_request_and_stays_editable(admin: TestClient) -> None:
