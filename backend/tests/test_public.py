@@ -66,9 +66,9 @@ def test_admin_event_with_several_organizing_teams_adds_their_sections(admin: Te
     assert admin.post('/api/v1/events', json=body | {'team_ids': []}).status_code == 422
     changed = admin.patch(f"/api/v1/events/{event.json()['id']}", json={'base_version': 1, 'changes': {'team_ids': [second]}})
     assert changed.status_code == 200 and changed.json()['team_ids'] == [second]
-    # Supprimer une équipe la retire des organisatrices sans toucher à l’événement.
+    # Supprimer l’équipe, seule organisatrice, supprime aussi l’événement.
     assert admin.delete(f'/api/v1/teams/{second}').status_code == 204
-    assert admin.get(f"/api/v1/events/{event.json()['id']}").json()['team_ids'] == []
+    assert admin.get(f"/api/v1/events/{event.json()['id']}").status_code == 404
 
 
 def test_coach_request_with_several_coached_teams_applies_to_every_occurrence(admin: TestClient) -> None:

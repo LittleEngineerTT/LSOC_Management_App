@@ -1,8 +1,11 @@
+from typing import TYPE_CHECKING
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
 from app.api.common import DB, Actor, Admin, get
 from app.api.schemas import (
+    DeletionView,
     GymInput,
     GymView,
     NameInput,
@@ -13,7 +16,22 @@ from app.api.schemas import (
 )
 from app.persistence.models import Gymnasium, Position, Section, Team
 
+if TYPE_CHECKING:
+    from app.services.catalog import Plan
+
 router = APIRouter(tags=["Catalogue"])
+
+
+def deletion_view(value: "Plan") -> DeletionView:
+    return DeletionView(
+        teams=[team.name for team in value.teams],
+        events=len(value.removed),
+        matches=sum(1 for event in value.removed if event.ffvb_match_id),
+        sources=len(value.sources),
+        detached=len(value.detached),
+        assignments=value.assignments,
+        requests=value.requests,
+    )
 
 
 @router.get("/sections", response_model=list[SectionView])
@@ -36,20 +54,20 @@ def update_section(identifier: str, body: NameInput, db: DB, actor: Admin) -> Se
     return value
 
 
+@router.get("/sections/{identifier}/deletion", response_model=DeletionView)
+def section_deletion(identifier: str, db: DB, actor: Admin) -> DeletionView:
+    """Ce que supprimerait la suppression de la section, à confirmer."""
+    from app.services.catalog import plan
+
+    return deletion_view(plan(db, section=get(db, Section, identifier)))
+
+
 @router.delete("/sections/{identifier}", status_code=204)
 def delete_section(identifier: str, db: DB, actor: Admin) -> None:
-    from app.persistence.models import Event
-    from app.services.events import lock_planning
+    """Supprime la section, ses équipes et tout ce qui en dépend (app.services.catalog)."""
+    from app.services.catalog import remove
 
-    lock_planning(db)
-    if any(
-        identifier in e.section_ids
-        or identifier in e.registration_section_ids
-        or any(quota["section_id"] == identifier for quota in e.registration_quotas)
-        for e in db.scalars(select(Event))
-    ):
-        raise HTTPException(409, "Section utilisée par des événements")
-    db.delete(get(db, Section, identifier))
+    remove(db, actor, section=get(db, Section, identifier))
 
 
 @router.get("/teams", response_model=list[TeamView])
@@ -85,20 +103,20 @@ def update_team(identifier: str, body: TeamInput, db: DB, actor: Admin) -> Team:
     return value
 
 
+@router.get("/teams/{identifier}/deletion", response_model=DeletionView)
+def team_deletion(identifier: str, db: DB, actor: Admin) -> DeletionView:
+    """Ce que supprimerait la suppression de l’équipe, à confirmer."""
+    from app.services.catalog import plan
+
+    return deletion_view(plan(db, team=get(db, Team, identifier)))
+
+
 @router.delete("/teams/{identifier}", status_code=204)
 def delete_team(identifier: str, db: DB, actor: Admin) -> None:
-    from app.persistence.models import Event
-    from app.services.events import lock_planning
+    """Supprime l’équipe et tout ce qui en dépend (app.services.catalog)."""
+    from app.services.catalog import remove
 
-    lock_planning(db)
-    events = list(db.scalars(select(Event)))
-    if any(identifier in e.registration_team_ids for e in events):
-        raise HTTPException(409, "Équipe utilisée par des inscriptions d’événements")
-    # Les événements restent ; l’équipe disparaît seulement de leurs organisatrices.
-    for event in events:
-        if identifier in event.team_ids:
-            event.team_ids = [value for value in event.team_ids if value != identifier]
-    db.delete(get(db, Team, identifier))
+    remove(db, actor, team=get(db, Team, identifier))
 
 
 @router.put("/teams/{identifier}/ffvb-warning", response_model=TeamView)

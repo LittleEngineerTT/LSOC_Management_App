@@ -162,6 +162,23 @@ class TeamView(SectionView):
     ffvb_source_warning_ignored: bool
 
 
+class DeletionView(View):
+    """Ce que supprime la suppression d’une section ou d’une équipe."""
+
+    # Équipes supprimées : toutes celles de la section, ou l’équipe elle-même.
+    teams: list[str]
+    # Événements supprimés, dont les matchs FFVB importés par les sources.
+    events: int
+    matches: int
+    sources: int
+    # Événements partagés conservés, sans la section ou l’équipe.
+    detached: int
+    # Rattachements de membres (joueurs, coachs) aux équipes.
+    assignments: int
+    # Demandes de séance des coachs pour ces équipes.
+    requests: int
+
+
 class TeamWarningInput(Input):
     ignored: bool
 

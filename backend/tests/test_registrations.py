@@ -252,9 +252,12 @@ def test_reserved_places_open_positions_of_a_section_beside_the_classic_opening(
     assert changed.status_code == 200, changed.text
     after = changed.json()['registration_quotas']
     assert [q['id'] for q in after[:2]] == [reserved, stored[1]['id']] and after[2]['id'] not in (reserved, stored[1]['id'])
-    # Un poste ou une section utilisés par des places réservées ne se suppriment pas.
+    # Un poste utilisé par des places réservées ne se supprime pas ; une section supprimée
+    # emporte ses places réservées et leurs inscriptions.
     assert admin.delete(f'/api/v1/positions/{libero}').status_code == 409
-    assert admin.delete(f'/api/v1/sections/{women}').status_code == 409
+    assert admin.delete(f'/api/v1/sections/{women}').status_code == 204
+    remaining = admin.get(f'/api/v1/events/{event}').json()['registration_quotas']
+    assert all(q['section_id'] != women for q in remaining)
 
 
 def test_only_admins_set_reserved_places_and_they_open_an_event_without_organizer(admin: TestClient) -> None:

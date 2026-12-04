@@ -63,8 +63,8 @@ Sans numéro de licence, un compte non administrateur ne peut ni se connecter (4
 | `GET /profiles/{id}` | Profil visible : identifiant, prénom, catégorie ; aucun rôle, droit privé ou e-mail |
 | `GET/POST /users/{id}/assignments`, `PUT/DELETE /users/{id}/assignments/{assignment}` | Rattachements joueur/coach ; lecture pour le compte concerné ou l’admin. Un joueur peut avoir un `number` (1 à 99, unique dans l’équipe, sinon 409) et un `position_id` ; `PUT` (admin) les modifie, 422 pour un coach |
 | `PUT /preferences` | Adresse `email` facultative et préférences `followed_email`, `referent_email`, `admin_email` |
-| `GET/POST /sections`, `PUT/DELETE /sections/{id}` | Groupes de pratique |
-| `GET/POST /teams`, `PUT/DELETE /teams/{id}` | Équipes rattachées à une section et référent par défaut des matchs |
+| `GET/POST /sections`, `PUT/DELETE /sections/{id}`, `GET /sections/{id}/deletion` | Groupes de pratique |
+| `GET/POST /teams`, `PUT/DELETE /teams/{id}`, `GET /teams/{id}/deletion` | Équipes rattachées à une section et référent par défaut des matchs |
 | `GET/POST /gymnasiums`, `PUT/DELETE /gymnasiums/{id}` | Gymnases et capacité entière positive |
 | `GET/POST /positions`, `PUT/DELETE /positions/{id}` | Postes attribuables aux joueurs (admin) ; supprimer un poste le retire des joueurs |
 
@@ -73,6 +73,8 @@ Rôles cumulables : `member`, `coach`, `admin`. Catégories : `M18`, `M21`, `adu
 `POST /users` retourne `user`, `invitation_token`, `invitation_url` : le lien est copiable par l’admin. Une invitation n’accorde aucun accès au planning. Régénération et activation concurrentes sont sérialisées ; un compte actif ne peut plus être réinvité.
 
 Les suppressions de sections, équipes et gymnases encore utilisés sont refusées par 409. Les comptes sont supprimés avec purge des données privées, des rattachements, suivis et travaux d’e-mail. Les événements deviennent sans référent et sont signalés aux admins ; les actions historiques conservent seulement le prénom de leur auteur.
+
+Supprimer une section (`DELETE /sections/{id}`) supprime aussi ses équipes ; supprimer une équipe (`DELETE /teams/{id}`) supprime avec elle, définitivement : ses sources FFVB et leurs matchs, les événements qu’elle seule organise (ou, pour une section, ceux que ses seules sections concernent sans équipe organisatrice), avec leur historique, leurs inscriptions et leurs questions, les rattachements de membres et les demandes de coach. Un événement partagé avec une autre section ou équipe est conservé sans elle (modification historisée) ; les ouvertures aux inscriptions et places réservées qui la visent sont retirées, avec les inscriptions faites sur ces places. Les comptes des membres sont conservés. `GET …/deletion` (admin) détaille ce que la suppression emporterait : `teams`, `events` (dont `matches`), `sources`, `detached`, `assignments`, `requests`.
 
 Changer le référent d’une équipe (`PUT /teams/{id}`) le reporte sur ses événements, passés compris. Sont concernés ses matchs FFVB et les événements nés de ses demandes, lorsqu’ils avaient l’ancien référent ou aucun ; un référent choisi explicitement pour un événement est conservé. Chaque report est historisé, sans notification ni e-mail : un changement de coach ou de référent d’équipe ne compte pas comme une modification des événements. La migration 0009 rattrape les matchs FFVB restés sur un ancien référent. Rattacher un compte comme coach à une équipe (`kind="coach"`) le rend référent de l’équipe ; retirer ce rattachement le retire des référents de l’équipe et de ses événements, et une équipe restée sans référent est signalée aux admins.
 

@@ -21,6 +21,8 @@ beforeEach(() => {
     if (init?.method === 'DELETE') return reply(null, 204);
     if (init?.method === 'POST' || init?.method === 'PUT') return reply({ id: 'new', ...JSON.parse(String(init.body)) });
     if (path === '/auth/me') return reply(admin);
+    if (path === '/sections/s3/deletion') return reply({ teams: ['Loisir 2'], events: 3, matches: 0, sources: 0, detached: 1, assignments: 4, requests: 0 });
+    if (path === '/teams/t3/deletion') return reply({ teams: ['Régionale'], events: 12, matches: 10, sources: 1, detached: 0, assignments: 0, requests: 1 });
     if (path === '/users') return reply([admin, { ...admin, id: 'c', first_name: 'Carla', roles: ['coach'] }, { ...admin, id: 'b', first_name: 'Bruno', roles: ['member'] }]);
     if (path === '/sections') return reply([{ id: 's3', name: 'Jeunes' }, { id: 's1', name: 'Loisir' }, { id: 's2', name: 'Compétition' }]);
     if (path === '/teams') return reply([{ id: 't1', name: 'Loisir 1', section_id: 's1', referent_ids: ['c'] }, { id: 't2', name: 'Loisir 2', section_id: 's1', referent_ids: [] }, { id: 't3', name: 'Régionale', section_id: 's2', referent_ids: ['a'] }]);
@@ -87,10 +89,23 @@ it('garde la création, la modification et la suppression des sections et des é
   await userEvent.type(screen.getByLabelText('Nom'), 'Jeunes M15');
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
   await waitFor(() => expect(mutations()).toHaveLength(4));
+  // La confirmation détaille ce que la suppression emporte.
   await userEvent.click(within(section('Jeunes')).getByRole('button', { name: 'Supprimer Jeunes' }));
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmer la suppression' }));
+  const sectionDialog = screen.getByRole('dialog');
+  const removed = await within(sectionDialog).findByRole('list', { name: 'Données supprimées' });
+  expect([...removed.querySelectorAll('li')].map((item) => item.textContent)).toEqual([
+    '1 équipe : Loisir 2',
+    '3 événements, avec leur historique, leurs inscriptions et leurs questions',
+    '4 rattachements de membres',
+  ]);
+  expect(sectionDialog).toHaveTextContent('1 événement partagé avec d’autres sections ou équipes est conservé, sans cette section.');
+  await userEvent.click(within(sectionDialog).getByRole('button', { name: 'Confirmer la suppression' }));
   await userEvent.click(within(section('Compétition')).getByRole('button', { name: 'Supprimer Régionale' }));
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmer la suppression' }));
+  const teamDialog = screen.getByRole('dialog');
+  expect(await within(teamDialog).findByText('12 événements (dont 10 matchs FFVB), avec leur historique, leurs inscriptions et leurs questions')).toBeInTheDocument();
+  expect(within(teamDialog).getByText('1 source FFVB')).toBeInTheDocument();
+  expect(within(teamDialog).getByText('1 demande de coach')).toBeInTheDocument();
+  await userEvent.click(within(teamDialog).getByRole('button', { name: 'Confirmer la suppression' }));
   await waitFor(() => expect(mutations()).toEqual([
     ['/teams', 'POST', { name: 'Nationale', section_id: 's2', referent_ids: ['c'] }],
     ['/teams/t2', 'PUT', { name: 'Loisir 2', section_id: 's3', referent_ids: [] }],

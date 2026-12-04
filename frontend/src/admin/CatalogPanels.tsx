@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { useAdmin, useResource } from './data';
+import { useCallback, useState, type ReactNode } from 'react';
+import { useAdmin, useLoad, useResource } from './data';
 import type { Assignment, Gymnasium, Position, Section, Team } from './types';
 import { displayName } from './UsersPanel';
 import { TeamSourceWarningPreference } from './SourceWarnings';
@@ -471,29 +471,118 @@ export function SectionsTeamsPanel() {
         </div>
       )}
       {removing && (
-        <Confirm
-          title={`Supprimer ${removing.item.name} ?`}
-          label="Confirmer la suppression"
+        <ConfirmDeletion
+          key={`${removing.kind}:${removing.item.id}`}
+          kind={removing.kind}
+          name={removing.item.name}
+          path={`${path(removing.kind)}/${removing.item.id}`}
           onClose={() => setRemoving(null)}
-          onConfirm={async (signal) => {
-            await api.request(
-              `${path(removing.kind)}/${removing.item.id}`,
-              'DELETE',
-              undefined,
-              signal,
-            );
+          onDeleted={() => {
             if (editing?.kind === removing.kind && editing.item?.id === removing.item.id)
               setEditing(null);
             setNotice('Suppression effectuée.');
             reloadCatalog();
           }}
-        >
-          <p>
-            Cette suppression est définitive. Si cet élément est encore utilisé, le serveur refusera
-            la suppression ; retirez d’abord ses liens.
-          </p>
-        </Confirm>
+        />
       )}
+    </>
+  );
+}
+
+/** Ce que supprime la suppression d’une section ou d’une équipe (GET …/deletion). */
+interface Deletion {
+  teams: string[];
+  events: number;
+  matches: number;
+  sources: number;
+  detached: number;
+  assignments: number;
+  requests: number;
+}
+
+const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
+
+/** Confirmation de la suppression d’une section ou d’une équipe : ce qu’elle emporte est lu
+ * avant de pouvoir confirmer. */
+function ConfirmDeletion({
+  kind,
+  name,
+  path,
+  onClose,
+  onDeleted,
+}: {
+  kind: 'section' | 'team';
+  name: string;
+  path: string;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const { api } = useAdmin();
+  const impact = useLoad(
+    useCallback(
+      (signal: AbortSignal) => api.request<Deletion>(`${path}/deletion`, 'GET', undefined, signal),
+      [api, path],
+    ),
+  );
+  return (
+    <Confirm
+      title={`Supprimer ${name} ?`}
+      label="Confirmer la suppression"
+      disabled={!impact.loaded || Boolean(impact.error) || !Array.isArray(impact.data?.teams)}
+      onClose={onClose}
+      onConfirm={async (signal) => {
+        await api.request(path, 'DELETE', undefined, signal);
+        onDeleted();
+      }}
+    >
+      <DeletionSummary kind={kind} result={impact} />
+    </Confirm>
+  );
+}
+
+/** Détail de la suppression en cascade, à lire avant de confirmer. */
+function DeletionSummary({
+  kind,
+  result,
+}: {
+  kind: 'section' | 'team';
+  result: { data?: Deletion | null; error?: string; loaded: boolean };
+}) {
+  if (result.error) return <p role="alert">{result.error}</p>;
+  const value = result.data;
+  if (!result.loaded) return <p>Calcul de ce qui sera supprimé…</p>;
+  // Réponse inattendue : on le dit plutôt que de casser la page.
+  if (!value || !Array.isArray(value.teams))
+    return <p role="alert">Impossible de calculer ce qui sera supprimé. Réessayez.</p>;
+  const items = [
+    kind === 'section' &&
+      (value.teams.length
+        ? `${plural(value.teams.length, 'équipe', 'équipes')} : ${value.teams.join(', ')}`
+        : 'aucune équipe'),
+    plural(value.events, 'événement', 'événements') +
+      (value.matches ? ` (dont ${plural(value.matches, 'match FFVB', 'matchs FFVB')})` : '') +
+      ', avec leur historique, leurs inscriptions et leurs questions',
+    value.sources > 0 && plural(value.sources, 'source FFVB', 'sources FFVB'),
+    value.assignments > 0 &&
+      plural(value.assignments, 'rattachement de membre', 'rattachements de membres'),
+    value.requests > 0 && plural(value.requests, 'demande de coach', 'demandes de coach'),
+  ].filter(Boolean);
+  return (
+    <>
+      <p>Cette suppression est définitive et supprime aussi :</p>
+      <ul aria-label="Données supprimées">
+        {items.map((item) => (
+          <li key={String(item)}>{item}</li>
+        ))}
+      </ul>
+      {value.detached > 0 && (
+        <p>
+          {plural(value.detached, 'événement partagé', 'événements partagés')} avec d’autres
+          sections ou équipes {value.detached > 1 ? 'sont conservés' : 'est conservé'}, sans{' '}
+          {kind === 'section' ? 'cette section' : 'cette équipe'}.
+        </p>
+      )}
+      <p>Les comptes des membres sont conservés.</p>
     </>
   );
 }

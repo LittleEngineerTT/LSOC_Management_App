@@ -20,6 +20,8 @@ async function prepare(page: Page) {
     const data: Record<string, unknown> = {
       '/auth/me': { id: 'admin', first_name: 'Camille', category: 'adult', roles: ['admin'], active: true },
       '/sections': [{ id: 'section', name: 'Section à supprimer' }],
+      // Bilan affiché par la confirmation avant de supprimer.
+      '/sections/section/deletion': { teams: [], events: 0, matches: 0, sources: 0, detached: 0, assignments: 0, requests: 0 },
       '/events': [event], '/events/outside-event': event,
       '/events/outside-event/registrations': { event_id: event.id, open: false, limit: null, count: 0, registered: false, eligible: false, participants: null },
       '/ffvb/club': { club_code: '0926620' },
