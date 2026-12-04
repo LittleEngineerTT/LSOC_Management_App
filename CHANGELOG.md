@@ -4,6 +4,45 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.7.2] - 2026-12-03
+
+### Modifié
+
+- **Planning, grilles semaine** : le planning du club et celui d’un gymnase partagent les mêmes
+  mesures (heures, en-têtes, cartes) ; seuls les bandeaux libre, complet et excès distinguent le
+  gymnase. La plage horaire suit les événements de la semaine : du début le plus tôt à la fin la
+  plus tardive, en heures pleines (08:00 – 22:00 sans événement).
+- **Planning sur téléphone** : la grille horaire s’affiche aussi sans gymnase choisi, quatre jours
+  dans la largeur, à la place du bandeau des jours ; le jour choisi reste listé dessous.
+- **Cartes du planning** : le titre prend la hauteur disponible et se tronque par « … », en
+  gardant toujours visibles l’horaire et, d’un match, son début. Plus de badge FFVB ou Local :
+  la couleur de la carte suffit (le nom lu par les lecteurs d’écran garde l’origine).
+- **Liste du jour** : les équipes organisatrices remplacent les sections.
+- **Matchs** : « Début: 19h30 » remplace « coup d’envoi » partout (planning, fiche, page invités,
+  formulaire, historique, réglages FFVB et sources, export agenda, e-mails).
+
+## [0.7.1] - 2026-12-03
+
+### Modifié
+
+- **Planning, gymnase choisi** : la grille semaine commence à 08:00 et tient en entier, sans
+  défilement interne ; la molette et le doigt font défiler la page au-dessus du calendrier. La
+  partie après minuit d’un événement est masquée de la grille et reste dans le détail du jour.
+  Minuit s’affiche 00:00.
+- **Capacité d’un gymnase** : un fin bandeau de couleur, sans texte, sur le bord gauche de chaque
+  jour ; « N libres sur N », « Complet » et l’excès restent au survol et dans le détail du jour.
+  Les indisponibilités passent en violet pour se distinguer du jaune « Complet ».
+- **Cartes du planning** : le titre passe en premier et occupe toute la hauteur de la carte.
+- **Planning sur téléphone, gymnase choisi** : quatre jours dans la largeur, le reste de la
+  semaine défilant dans le calendrier, la colonne des heures restant visible.
+- **Développement** : le serveur Vite écoute sur toutes les interfaces, accessible depuis le
+  réseau local par l’adresse IP de la machine.
+- **Quoi de neuf** : ajoute le planning sur mobile.
+
+### Corrigé
+
+- Une réservation tardive (hauteur minimale de 2 h) ne dépasse plus minuit dans la grille.
+
 ## [0.7.0] - 2026-12-03
 
 ### Modifié
@@ -356,6 +395,8 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 
 Première version en production.
 
+[0.7.2]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.1...v0.7.2
+[0.7.1]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.8...v0.6.0
 [0.5.6]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.5.5...v0.5.6
