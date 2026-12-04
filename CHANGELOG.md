@@ -4,6 +4,38 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.7.5] - 2026-12-04
+
+### Ajouté
+
+- **Suppression d’une section ou d’une équipe** : elle emporte tout ce qui en dépend. Une section
+  supprime ses équipes ; une équipe, ses sources FFVB et leurs matchs, les événements qu’elle seule
+  organise (avec leur historique, leurs inscriptions et leurs questions), les rattachements de
+  membres et les demandes de coach. Un événement partagé avec une autre section ou équipe est
+  conservé sans elle ; les ouvertures aux inscriptions et places réservées qui la visaient sont
+  retirées. Les comptes des membres sont conservés. La confirmation détaille ce qui sera supprimé
+  (`GET /sections/{id}/deletion`, `GET /teams/{id}/deletion`).
+
+### Modifié
+
+- **Comptes sans licence** : ils se connectent et utilisent l’application normalement ; ils n’ont
+  simplement pas de licence (plus de refus `license_required` ni de coupure de session).
+
+## [0.7.4] - 2026-12-04
+
+### Modifié
+
+- **Planning, grilles semaine** : la grille occupe au moins 60 % de la hauteur de l’écran sur
+  ordinateur et 90 % sur téléphone ; la hauteur d’une heure s’agrandit quand la plage horaire est
+  courte (30 px au minimum).
+
+## [0.7.3] - 2026-12-04
+
+### Corrigé
+
+- **Planning** : les cartes finissent à leur vraie heure de fin (un événement de 21:00 à 22:30 ne
+  s’étire plus jusqu’à 23:00) ; seuls les événements de moins de 30 minutes sont agrandis.
+
 ## [0.7.2] - 2026-12-03
 
 ### Modifié
@@ -395,6 +427,9 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 
 Première version en production.
 
+[0.7.5]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.4...v0.7.5
+[0.7.4]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.3...v0.7.4
+[0.7.3]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.6.0...v0.7.0
