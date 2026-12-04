@@ -1,5 +1,6 @@
 import { toLocal } from '../admin/time';
 import { addDays, dayStart } from './calendar';
+import { MIN_EVENT_MINUTES } from './calendarLayout';
 
 export interface GymInterval {
   starts_at: string;
@@ -65,7 +66,7 @@ export function placeGymBookings<T>(slots: GymDaySlot<T>[]) {
     }
     for (const slot of sorted) {
       if (slot.startMinute >= groupEnd && group.length) finish();
-      const end = Math.max(slot.endMinute, slot.startMinute + 150);
+      const end = Math.max(slot.endMinute, slot.startMinute + MIN_EVENT_MINUTES);
       let lane = ends.findIndex((value) => value <= slot.startMinute);
       if (lane < 0) lane = ends.length;
       ends[lane] = end;

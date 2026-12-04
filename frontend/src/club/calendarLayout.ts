@@ -4,8 +4,9 @@ import { addDays, dayStart, mondayOf } from './calendar';
 
 /** Mesures communes aux grilles semaine du planning et d’un gymnase : même taille. */
 export const HOUR_HEIGHT = 30;
-/** Hauteur minimale d’une carte, pour lire son titre et son horaire. */
-export const MIN_EVENT_MINUTES = 120;
+/** Hauteur minimale d’une carte : seul un événement très court est agrandi ; les autres
+ * finissent à leur vraie heure de fin dans la grille. */
+export const MIN_EVENT_MINUTES = 30;
 /** Marge sous la dernière heure, pour sa graduation. */
 export const GRID_BOTTOM = 20;
 /** Mesures en px d’une carte de grille (bordures et marges, lignes du titre et de l’horaire). */

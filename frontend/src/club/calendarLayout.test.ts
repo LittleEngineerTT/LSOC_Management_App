@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Event } from '../admin/types';
-import { monthDays, splitEvents, placeSegments } from './calendarLayout';
+import { cardHeight, gridTop, monthDays, splitEvents, placeSegments } from './calendarLayout';
 
 const event = (id: string, starts_at: string, ends_at: string) =>
   ({ id, starts_at, ends_at }) as Event;
@@ -57,9 +57,15 @@ it('évite que les cartes des événements courts se masquent malgré leur haute
   const parts = splitEvents(
     [
       event('short', '2026-10-11T16:00:00Z', '2026-10-11T16:15:00Z'),
-      event('next', '2026-10-11T16:30:00Z', '2026-10-11T17:00:00Z'),
+      event('next', '2026-10-11T16:20:00Z', '2026-10-11T17:00:00Z'),
     ],
     ['2026-10-11'],
   );
   expect(placeSegments(parts).map((item) => item.lanes)).toEqual([2, 2]);
+});
+
+it('une carte finit à la vraie heure de fin : 21:00 – 22:30 s’arrête à 22:30, pas à 23:00', () => {
+  const range = { start: 18 * 60, end: 24 * 60 };
+  const item = { startMinute: 21 * 60, endMinute: 22 * 60 + 30 };
+  expect(gridTop(item.startMinute, range) + cardHeight(item, range)).toBe(gridTop(22 * 60 + 30, range));
 });
