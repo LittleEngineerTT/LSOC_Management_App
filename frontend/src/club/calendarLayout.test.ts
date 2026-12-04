@@ -67,5 +67,7 @@ it('évite que les cartes des événements courts se masquent malgré leur haute
 it('une carte finit à la vraie heure de fin : 21:00 – 22:30 s’arrête à 22:30, pas à 23:00', () => {
   const range = { start: 18 * 60, end: 24 * 60 };
   const item = { startMinute: 21 * 60, endMinute: 22 * 60 + 30 };
-  expect(gridTop(item.startMinute, range) + cardHeight(item, range)).toBe(gridTop(22 * 60 + 30, range));
+  expect(gridTop(item.startMinute, range) + cardHeight(item, range)).toBe(
+    gridTop(22 * 60 + 30, range),
+  );
 });
