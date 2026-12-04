@@ -10,11 +10,11 @@ import {
   cardHeight,
   gridHeight,
   gridTop,
-  HOUR_HEIGHT,
   inRange,
   rangeHours,
   splitEvents,
   titleLines,
+  useGridScale,
   weekRange,
   type HourRange,
 } from './calendarLayout';
@@ -232,7 +232,7 @@ export function GymAvailabilityCalendar({
 }
 
 function GymWeek({
-  range,
+  range: weekHours,
   days,
   slots,
   bookings,
@@ -250,6 +250,7 @@ function GymWeek({
 }) {
   // Même plage et mêmes mesures que le planning du club (calendarLayout). Les libellés gardent
   // les heures réelles ; seule la position est coupée à la plage, le détail du jour garde tout.
+  const range = useGridScale(weekHours);
   const visibleSlots = slots.filter((slot) => inRange(slot, range));
   const placed = placeGymBookings(bookings.filter((slot) => inRange(slot, range)));
   const top = (minute: number) => gridTop(minute, range);
@@ -262,7 +263,7 @@ function GymWeek({
           style={
             {
               '--calendar-height': `${gridHeight(range)}px`,
-              '--hour-height': `${HOUR_HEIGHT}px`,
+              '--hour-height': `${range.hour}px`,
             } as CSSProperties
           }
         >
@@ -303,11 +304,7 @@ function GymWeek({
                       className={`gym-capacity-band gym-${status(slot.item, 'week')}`}
                       style={{
                         top: top(slot.startMinute),
-                        height:
-                          ((Math.min(slot.endMinute, range.end) -
-                            Math.max(slot.startMinute, range.start)) *
-                            HOUR_HEIGHT) /
-                          60,
+                        height: top(Math.min(slot.endMinute, range.end)) - top(slot.startMinute),
                       }}
                       title={`${gymSlotTime(slot)} · ${capacityLabel(slot.item, capacity, 'week')}`}
                       // Bandeau fin, sa couleur seule : le survol et le détail du jour en

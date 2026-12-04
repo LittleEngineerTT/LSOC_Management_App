@@ -1,9 +1,15 @@
+import { useEffect, useState } from 'react';
 import type { Event } from '../admin/types';
 import { toLocal } from '../admin/time';
 import { addDays, dayStart, mondayOf } from './calendar';
 
-/** Mesures communes aux grilles semaine du planning et d’un gymnase : même taille. */
+/** Mesures communes aux grilles semaine du planning et d’un gymnase : même taille. Hauteur
+ * minimale d’une heure ; la grille s’agrandit pour occuper une part de l’écran (useGridScale). */
 export const HOUR_HEIGHT = 30;
+/** Hauteur des en-têtes de jour (calendar.css), comptée dans la taille minimale. */
+export const GRID_HEADING = 40;
+/** Part minimale de la hauteur de l’écran occupée par la grille : téléphone, ordinateur. */
+export const GRID_SCREEN_SHARE = { mobile: 0.9, desktop: 0.6 };
 /** Hauteur minimale d’une carte : seul un événement très court est agrandi ; les autres
  * finissent à leur vraie heure de fin dans la grille. */
 export const MIN_EVENT_MINUTES = 30;
@@ -12,11 +18,14 @@ export const GRID_BOTTOM = 20;
 /** Mesures en px d’une carte de grille (bordures et marges, lignes du titre et de l’horaire). */
 export const CARD_METRICS = { chrome: 6, title: 12, time: 12, gap: 1 };
 
-/** Plage horaire affichée par une grille, en minutes depuis minuit ; fin exclusive. */
+/** Plage horaire affichée par une grille, en minutes depuis minuit ; fin exclusive. `hour` :
+ * hauteur d’une heure en px (HOUR_HEIGHT par défaut). */
 export interface HourRange {
   start: number;
   end: number;
+  hour?: number;
 }
+const hourOf = (range: HourRange) => range.hour ?? HOUR_HEIGHT;
 /** Sans événement dans la semaine : 08:00 – 22:00. */
 export const DEFAULT_RANGE: HourRange = { start: 8 * 60, end: 22 * 60 };
 
@@ -34,11 +43,11 @@ export function weekRange(segments: CalendarSegment[]): HourRange {
 }
 /** Hauteur de la grille pour cette plage. */
 export function gridHeight(range: HourRange): number {
-  return ((range.end - range.start) * HOUR_HEIGHT) / 60 + GRID_BOTTOM;
+  return ((range.end - range.start) * hourOf(range)) / 60 + GRID_BOTTOM;
 }
 /** Position d’une minute dans la grille. */
 export function gridTop(minute: number, range: HourRange): number {
-  return ((Math.max(minute, range.start) - range.start) * HOUR_HEIGHT) / 60;
+  return ((Math.max(minute, range.start) - range.start) * hourOf(range)) / 60;
 }
 /** Créneau affiché dans la plage : il finit après son début et commence avant sa fin. */
 export function inRange(item: { startMinute: number; endMinute: number }, range: HourRange) {
@@ -54,7 +63,32 @@ export function cardHeight(
     Math.max(Math.min(item.endMinute, range.end) - start, MIN_EVENT_MINUTES),
     range.end - start,
   );
-  return (minutes * HOUR_HEIGHT) / 60;
+  return (minutes * hourOf(range)) / 60;
+}
+
+/**
+ * Plage avec la hauteur d’une heure : au moins HOUR_HEIGHT, et assez pour que la grille (en-têtes
+ * compris) occupe GRID_SCREEN_SHARE de la hauteur de l’écran (téléphone jusqu’à 900 px de large).
+ * Suit le redimensionnement de la fenêtre.
+ */
+export function useGridScale(range: HourRange): HourRange {
+  const read = () =>
+    typeof window === 'undefined'
+      ? { height: 0, mobile: false }
+      : { height: window.innerHeight, mobile: window.innerWidth <= 900 };
+  const [screen, setScreen] = useState(read);
+  useEffect(() => {
+    const update = () => setScreen(read());
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  const share = screen.mobile ? GRID_SCREEN_SHARE.mobile : GRID_SCREEN_SHARE.desktop;
+  const hours = (range.end - range.start) / 60;
+  const hour = Math.max(
+    HOUR_HEIGHT,
+    (screen.height * share - GRID_HEADING - GRID_BOTTOM) / Math.max(hours, 1),
+  );
+  return { ...range, hour };
 }
 /** Heures pleines de la plage, graduations de la grille. */
 export function rangeHours(range: HourRange): number[] {

@@ -220,6 +220,8 @@ it('la grille suit les événements de la semaine et masque la partie après min
 });
 
 it('dans la grille, le titre prend la hauteur de la carte et laisse la dernière ligne à l’horaire', async () => {
+  // Fenêtre basse : heures à leur hauteur minimale (30 px), sans agrandissement à l’écran.
+  vi.stubGlobal('innerHeight', 100);
   open();
   const week = await screen.findByRole('region', { name: 'Calendrier de la semaine' });
   // 2 h, soit 60 px : 3 lignes de titre de 12 px, l’horaire en dessous.
@@ -245,6 +247,8 @@ it('la liste du jour sélectionné indique les équipes organisatrices, pas les 
 });
 
 it('une carte de match garde sous son titre l’horaire et son début, « Début: 19h30 »', async () => {
+  // Fenêtre basse : heures à leur hauteur minimale (30 px), sans agrandissement à l’écran.
+  vi.stubGlobal('innerHeight', 100);
   open('/app/planning?semaine=2026-10-12', [{ ...events[1]!, kickoff_at: '2026-10-14T17:30:00Z' } as never]);
   const week = await screen.findByRole('region', { name: 'Calendrier de la semaine' });
   const card = await within(week).findByRole('link', { name: /Match fédéral/ });

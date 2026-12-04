@@ -1,6 +1,17 @@
-import { expect, it } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import type { Event } from '../admin/types';
-import { cardHeight, gridTop, monthDays, splitEvents, placeSegments } from './calendarLayout';
+import {
+  cardHeight,
+  GRID_HEADING,
+  gridHeight,
+  gridTop,
+  HOUR_HEIGHT,
+  monthDays,
+  placeSegments,
+  splitEvents,
+  useGridScale,
+} from './calendarLayout';
 
 const event = (id: string, starts_at: string, ends_at: string) =>
   ({ id, starts_at, ends_at }) as Event;
@@ -70,4 +81,21 @@ it('une carte finit à la vraie heure de fin : 21:00 – 22:30 s’arrête à 22
   expect(gridTop(item.startMinute, range) + cardHeight(item, range)).toBe(
     gridTop(22 * 60 + 30, range),
   );
+});
+
+it('agrandit la grille pour occuper 60 % de l’écran sur ordinateur et 90 % sur téléphone', () => {
+  const range = { start: 18 * 60, end: 22 * 60 };
+  const scale = (width: number, height: number) => {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+    return renderHook(() => useGridScale(range)).result.current;
+  };
+  // Ordinateur 1000 px de haut : 600 px, en-têtes (40) et marge (20) compris, sur 4 heures.
+  const desktop = scale(1440, 1000);
+  expect(gridHeight(desktop) + GRID_HEADING).toBe(600);
+  // Téléphone 800 px de haut : 720 px.
+  expect(gridHeight(scale(390, 800)) + GRID_HEADING).toBe(720);
+  // Jamais sous 30 px par heure : une longue plage dépasse la part de l’écran.
+  expect(scale(1440, 300).hour).toBe(HOUR_HEIGHT);
+  vi.unstubAllGlobals();
 });

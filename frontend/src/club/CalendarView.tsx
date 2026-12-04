@@ -8,12 +8,12 @@ import {
   cardHeight,
   gridHeight,
   gridTop,
-  HOUR_HEIGHT,
   inRange,
   placeSegments,
   rangeHours,
   splitEvents,
   titleLines,
+  useGridScale,
   weekRange,
 } from './calendarLayout';
 import { useSelectedDay, type CalendarMode } from './CalendarNavigation';
@@ -78,7 +78,7 @@ function WeekCalendar({
   // tôt à la fin la plus tardive. La partie hors plage d’un événement (nuit après minuit) est
   // masquée, l’événement reste dans la liste du jour.
   const all = splitEvents(events, days);
-  const range = weekRange(all);
+  const range = useGridScale(weekRange(all));
   const segments = placeSegments(
     all
       .filter((item) => inRange(item, range))
@@ -94,7 +94,7 @@ function WeekCalendar({
           style={
             {
               '--calendar-height': `${gridHeight(range)}px`,
-              '--hour-height': `${HOUR_HEIGHT}px`,
+              '--hour-height': `${range.hour}px`,
             } as CSSProperties
           }
         >
