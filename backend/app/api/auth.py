@@ -115,17 +115,6 @@ def login(body: LoginInput, response: Response, db: DB) -> LoginView:
     db.refresh(user)
     if not user.active or user.password_hash != verified or user.username != body.username:
         raise HTTPException(401, "Identifiants invalides")
-    from app.services.identity import has_access
-
-    if not has_access(db, user):
-        raise HTTPException(
-            403,
-            {
-                "code": "license_required",
-                "message": "Votre compte sera accessible dès qu’un administrateur aura "
-                "enregistré votre numéro de licence.",
-            },
-        )
     raw, csrf = token(), token()
     user.last_seen_at = now()
     db.add(

@@ -39,7 +39,7 @@ def season_start(today: date) -> date:
 def reset_licenses(db: Session, at: datetime | None = None) -> bool:
     """Au 1er août, toutes les licences sont à refaire : les statuts repartent de zéro.
 
-    Le numéro de licence est conservé : il identifie le compte et ouvre l’accès. Les PDF de
+    Le numéro de licence est conservé : il identifie le compte. Les PDF de
     la saison passée sont supprimés du stockage.
     """
     start = season_start((at or now()).astimezone(PARIS).date())

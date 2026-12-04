@@ -25,9 +25,8 @@ def test_invitation_activation_single_use(admin: TestClient) -> None:
     payload = {'token': invitation, 'username': 'camille', 'password': PASSWORD}
     assert visitor.post('/api/v1/auth/activate', json=payload).status_code == 200
     assert visitor.post('/api/v1/auth/activate', json=payload).status_code == 400
-    # Sans numéro de licence, le compte activé reste inaccessible.
-    refused = visitor.post('/api/v1/auth/login', json={'username': 'camille', 'password': PASSWORD})
-    assert refused.status_code == 403 and refused.json()['detail']['code'] == 'license_required'
+    # Sans numéro de licence, le compte activé se connecte : il n’a simplement pas de licence.
+    assert visitor.post('/api/v1/auth/login', json={'username': 'camille', 'password': PASSWORD}).status_code == 200
     grant_license(admin, user_id)
     assert visitor.post('/api/v1/auth/login', json={'username': 'camille', 'password': PASSWORD}).status_code == 200
     with SessionFactory() as db:

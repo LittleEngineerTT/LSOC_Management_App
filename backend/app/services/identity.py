@@ -155,11 +155,3 @@ def alert_duplicates(db: Session, user: User) -> None:
                 f"Doublon possible dans {section.name} : {name}",
                 link="/app/administration?tab=users",
             )
-
-
-def has_access(db: Session, user: User) -> bool:
-    """Un compte ne sert qu’avec un numéro de licence, sauf pour les administrateurs."""
-    if "admin" in user.roles:
-        return True
-    license = db.get(License, user.id)
-    return license is not None and bool(license.number or license.coach_number)

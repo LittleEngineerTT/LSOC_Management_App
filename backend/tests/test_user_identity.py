@@ -61,10 +61,11 @@ def test_license_number_becomes_the_id_everywhere(admin: TestClient) -> None:
     assert admin.put(f'/api/v1/licenses/{other}', json={'status': 'in_progress', 'number': 'LIC-2026-42'}).status_code == 409
 
 
-def test_accounts_without_license_have_no_access_but_admins_do(admin: TestClient) -> None:
+def test_accounts_without_license_keep_full_access(admin: TestClient) -> None:
     add_user('nolicense', licensed=False)
-    refused = TestClient(admin.app).post('/api/v1/auth/login', json={'username': 'nolicense', 'password': PASSWORD})
-    assert refused.status_code == 403 and refused.json()['detail']['code'] == 'license_required'
+    # Sans licence, le compte se connecte et utilise l’application ; il n’a pas de licence.
+    visitor = login('nolicense')
+    assert visitor.get('/api/v1/auth/me').status_code == 200
     add_user()
     member = login()  # licencié par défaut
     assert member.get('/api/v1/auth/me').status_code == 200
@@ -72,7 +73,7 @@ def test_accounts_without_license_have_no_access_but_admins_do(admin: TestClient
         value = db.get(License, 'member')
         assert value is not None
         value.number = None
-    # Une session ouverte cesse de fonctionner dès que le numéro disparaît.
-    assert member.get('/api/v1/auth/me').status_code == 401
+    # Une session ouverte continue sans numéro de licence.
+    assert member.get('/api/v1/auth/me').status_code == 200
     assert admin.get('/api/v1/auth/me').status_code == 200
     assert admin.get('/api/v1/users/nolicense').status_code == 200

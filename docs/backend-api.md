@@ -50,7 +50,7 @@ L’identifiant interne d’un compte (`id`) est son numéro de licence. À déf
 
 `POST /users` exige `last_name`, dont seule l’initiale est conservée (`last_initial`) ; `PUT /users/{id}` l’accepte facultativement. `sex` est facultatif : `"M"`, `"F"` ou `null` (absent vaut `null`). Un même prénom avec la même initiale dans une section déclenche une alerte admin `duplicate_user`.
 
-Sans numéro de licence, un compte non administrateur ne peut ni se connecter (403 `{code: "license_required"}`), ni utiliser une session existante (401). Les administrateurs gèrent ces comptes normalement.
+Un compte sans numéro de licence se connecte et utilise l’application normalement : il n’a simplement pas de licence.
 
 | Routes | Usage |
 | --- | --- |

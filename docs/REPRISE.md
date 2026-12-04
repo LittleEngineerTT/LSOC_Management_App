@@ -15,7 +15,7 @@ Frontend : [spécification authentification/accueil](superpowers/specs/2026-10-1
 - bloc horaire commun aux admins et aux coachs : dates et heures, ou, si « Répéter chaque semaine » est coché, jours, heures et fin de récurrence (série à partir d’aujourd’hui) ;
 - récurrences sur plusieurs jours de la semaine, fin par défaut au prochain 31 juillet, et suppression d’une occurrence ou de la suite d’une série ;
 - notifications cliquables vers l’action à réaliser, validation ouverte depuis la notification, décisions et messages des admins écrits dans la messagerie du référent ;
-- identifiant de compte = numéro de licence (temporaire `initiale-prénom-section` sinon), nom réduit à l’initiale, alerte de doublon par section, accès réservé aux comptes licenciés (admins exceptés) ;
+- identifiant de compte = numéro de licence (temporaire `initiale-prénom-section` sinon), nom réduit à l’initiale, alerte de doublon par section ; un compte sans licence garde l’accès ;
 - licences par adhérent, joueur et coach (sans paiement), avec un numéro commun (Administration › Licences ; statuts visibles dans Mon profil) ;
 - suppression des sources FFVB ;
 - FFVB : terrains et marges réglables par source (migration 0010), gymnases rattachés sans accents ni casse et par nom pour les rencontres reçues par « LSO COLOMBES », pages de poule à codes lettrés ;
