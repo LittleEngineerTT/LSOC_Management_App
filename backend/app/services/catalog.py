@@ -149,8 +149,8 @@ def remove(
     for contact in db.scalars(select(ContactRequest)):
         if team_ids & set(contact.team_ids):
             contact.team_ids = [value for value in contact.team_ids if value not in team_ids]
-    for item in target.teams:
-        db.delete(item)
+    for team_item in target.teams:
+        db.delete(team_item)
     db.flush()
-    for item in target.sections:
-        db.delete(item)
+    for section_item in target.sections:
+        db.delete(section_item)
