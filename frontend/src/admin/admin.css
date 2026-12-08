@@ -534,6 +534,26 @@
 .license-viewer {
   width: min(960px, calc(100% - 32px));
 }
+.license-viewer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.license-viewer-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.license-viewer-head h3,
+.license-viewer-head p {
+  margin: 0;
+}
+.license-viewer-head .admin-button {
+  flex-shrink: 0;
+  min-width: 48px;
+  font-size: 20px;
+}
 .license-viewer iframe {
   display: block;
   width: 100%;

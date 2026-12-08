@@ -117,3 +117,28 @@ it('un coach voit les statuts de ses deux licences dans son profil', async () =>
   expect(await within(card).findByText(/Licence coach/)).toBeInTheDocument();
   expect(within(card).getByText('Active')).toBeInTheDocument();
 });
+it('fait défiler toutes les licences de l’équipe choisie avec les flèches', async () => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.setAttribute('open', ''); } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.removeAttribute('open'); } });
+  const player = (name: string, team: string, file: boolean) => ({ ...licenses[0], user_id: name, first_name: name, teams: [{ team_id: team, kind: 'player' }], file_url: file ? `https://s3.test/${name}` : null });
+  licenses = [player('Alice', 't1', true), player('Bruno', 't1', false), player('Chloé', 't1', true), player('Autre', 't2', true)];
+  open('/app/administration?tab=licenses');
+  await screen.findByRole('button', { name: 'Alice' });
+  expect(screen.queryByRole('button', { name: /Voir toutes les licences/ })).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText('Équipe'), 't1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Voir toutes les licences de l’équipe (2)' }));
+  const dialog = screen.getByRole('dialog', { name: 'Licence de Alice' });
+  expect(dialog).toHaveTextContent('1 sur 2');
+  expect(dialog).toHaveTextContent('Sans PDF déposé : Bruno.');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Licence suivante' }));
+  expect(within(dialog).getByTitle('Licence de Chloé')).toHaveAttribute('src', 'https://s3.test/Chloé');
+  // En boucle, et au clavier.
+  await userEvent.keyboard('{ArrowRight}');
+  expect(within(dialog).getByTitle('Licence de Alice')).toBeInTheDocument();
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(dialog).toHaveTextContent('2 sur 2');
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Fermer' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});

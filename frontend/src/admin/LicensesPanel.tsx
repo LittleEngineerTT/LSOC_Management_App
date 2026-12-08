@@ -77,7 +77,8 @@ export function LicensesPanel() {
   // Fiche ouverte, par compte : elle prend la place de sa ligne dans la liste.
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
-  const [viewing, setViewing] = useState<FileTarget | null>(null);
+  // Licences affichées par la visionneuse : une seule, ou toutes celles d’une équipe.
+  const [viewing, setViewing] = useState<{ files: FileTarget[]; without?: string[] } | null>(null);
   const [removing, setRemoving] = useState<FileTarget | null>(null);
   const query = new URLSearchParams();
   if (kind === 'coach') query.set('kind', 'coach');
@@ -93,6 +94,11 @@ export function LicensesPanel() {
   const teams = reachable.filter((item) => !section || item.section_id === section);
   const teamName = (id: string) => catalog.teams.find((item) => item.id === id)?.name ?? 'Équipe';
   const rows = result.data ?? [];
+  // L’équipe choisie seulement : la liste précédente reste affichée pendant un chargement.
+  const members = team
+    ? rows.filter((item) => item.teams.some((entry) => entry.team_id === team))
+    : [];
+  const withFile = members.filter((item) => fileOf(item, kind).url);
   const missingCount = rows.filter((item) => item.missing).length;
   function open(item: License) {
     setNotice('');
@@ -174,6 +180,27 @@ export function LicensesPanel() {
             })}
         </p>
       )}
+      {team && result.loaded && members.length > 0 && (
+        <div className="admin-actions">
+          <button
+            type="button"
+            className="admin-button primary"
+            disabled={!withFile.length}
+            onClick={() =>
+              setViewing({
+                files: withFile.map((license) => ({ license, kind })),
+                without: members
+                  .filter((item) => !withFile.includes(item))
+                  .map((item) => item.first_name),
+              })
+            }
+          >
+            {withFile.length
+              ? `Voir toutes les licences de l’équipe (${withFile.length})`
+              : 'Aucun PDF déposé dans cette équipe'}
+          </button>
+        </div>
+      )}
       {notice && <Notice>{notice}</Notice>}
       <LoadState result={result} />
       {result.loaded && !rows.length && (
@@ -196,7 +223,7 @@ export function LicensesPanel() {
                 initialTab={kind}
                 editable={admin}
                 teamName={teamName}
-                onView={(kind) => setViewing({ license: item, kind })}
+                onView={(kind) => setViewing({ files: [{ license: item, kind }] })}
                 onRemoveFile={(kind) => setRemoving({ license: item, kind })}
                 onClose={() => setEditing(null)}
                 onSaved={(message) => {
@@ -265,7 +292,7 @@ export function LicensesPanel() {
                   <button
                     className="admin-button"
                     aria-label={`Voir la licence${kind === 'coach' ? ' coach' : ''} de ${item.first_name}`}
-                    onClick={() => setViewing({ license: item, kind })}
+                    onClick={() => setViewing({ files: [{ license: item, kind }] })}
                   >
                     Voir licence
                   </button>
@@ -275,14 +302,7 @@ export function LicensesPanel() {
           ),
         )}
       </div>
-      {viewing && fileOf(viewing.license, viewing.kind).url && (
-        <LicenseViewer
-          name={viewing.license.first_name}
-          kind={viewing.kind}
-          url={fileOf(viewing.license, viewing.kind).url!}
-          onClose={() => setViewing(null)}
-        />
-      )}
+      {viewing && <LicenseViewer {...viewing} onClose={() => setViewing(null)} />}
       {removing && (
         <Confirm
           title={`Supprimer le PDF de la licence ${kindLabel(removing.kind)} de ${removing.license.first_name} ?`}
@@ -560,26 +580,33 @@ function LicenseCard({
   );
 }
 
-/** Affiche le PDF directement depuis le stockage S3 public. */
+/** Affiche les PDF directement depuis le stockage S3 public. Avec plusieurs licences, les boutons
+ * et les flèches du clavier passent de l’une à l’autre, en boucle. */
 function LicenseViewer({
-  name,
-  kind,
-  url,
+  files,
+  without = [],
   onClose,
 }: {
-  name: string;
-  kind: Kind;
-  url: string;
+  files: FileTarget[];
+  /** Adhérents de l’équipe sans PDF déposé. */
+  without?: string[];
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const backdropDismiss = useDialogBackdropDismiss(onClose);
   const id = useId();
+  const [index, setIndex] = useState(0);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
     return () => element?.close();
   }, []);
+  const several = files.length > 1;
+  const move = (step: number) =>
+    setIndex((current) => (current + step + files.length) % files.length);
+  const { license, kind } = files[index]!;
+  const url = fileOf(license, kind).url ?? undefined;
+  const title = `Licence ${kind === 'coach' ? 'coach ' : ''}de ${license.first_name}`;
   return (
     <dialog
       ref={dialog}
@@ -587,12 +614,46 @@ function LicenseViewer({
       className="admin-dialog license-viewer"
       aria-labelledby={id}
       onCancel={onClose}
+      onKeyDown={(event) => {
+        if (!several || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+        event.preventDefault();
+        move(event.key === 'ArrowLeft' ? -1 : 1);
+      }}
     >
-      <h3 id={id}>{kind === 'coach' ? `Licence coach de ${name}` : `Licence de ${name}`}</h3>
-      <iframe
-        src={url}
-        title={kind === 'coach' ? `Licence coach de ${name}` : `Licence de ${name}`}
-      />
+      <div className="license-viewer-head">
+        {several && (
+          <button
+            type="button"
+            className="admin-button"
+            aria-label="Licence précédente"
+            onClick={() => move(-1)}
+          >
+            <span aria-hidden="true">←</span>
+          </button>
+        )}
+        <div aria-live="polite">
+          <h3 id={id}>{title}</h3>
+          {several && (
+            <p className="admin-hint">
+              {index + 1} sur {files.length} · {licenseLabels[license[field[kind]]]}
+              {numberOf(license, kind) && ` · N° ${numberOf(license, kind)}`}
+            </p>
+          )}
+        </div>
+        {several && (
+          <button
+            type="button"
+            className="admin-button"
+            aria-label="Licence suivante"
+            onClick={() => move(1)}
+          >
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
+      </div>
+      {/* Cadre neuf à chaque licence : « Précédent » du navigateur ne les remonte pas une à une. */}
+      <iframe key={url} src={url} title={title} />
+      {without.length > 0 && <p className="admin-hint">Sans PDF déposé : {without.join(', ')}.</p>}
       <div className="admin-actions">
         <a className="admin-button" href={url} target="_blank" rel="noreferrer">
           Ouvrir dans un nouvel onglet
