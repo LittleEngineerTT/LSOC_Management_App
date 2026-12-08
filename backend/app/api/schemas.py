@@ -107,6 +107,7 @@ class MeView(UserView):
     followed_email: bool
     referent_email: bool
     admin_email: bool
+    admin_email_topics: list[str] | None = None
 
 
 class LoginView(View):
@@ -126,11 +127,33 @@ class PasswordResetView(View):
     expires_at: datetime
 
 
+# Sujets des e-mails d’administration, au choix de chaque administrateur.
+AdminTopic = Literal[
+    "contact_request",
+    "change_request",
+    "event_request",
+    "registration_request",
+    "staff_request",
+    "question",
+    "dossier",
+    "event_cancelled",
+    "event_conflict",
+    "capacity",
+    "event_changed",
+    "event_deleted",
+    "ffvb",
+    "referent_missing",
+    "duplicate_user",
+]
+
+
 class Preferences(Input):
     email: EmailStr | None = None
     followed_email: bool = True
     referent_email: bool = True
     admin_email: bool = True
+    # Sujets voulus quand `admin_email` est actif ; nul : tous, y compris les futurs.
+    admin_email_topics: list[AdminTopic] | None = None
 
 
 class NameInput(Input):

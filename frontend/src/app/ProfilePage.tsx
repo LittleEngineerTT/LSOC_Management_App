@@ -4,13 +4,33 @@ import { createAdminApi } from '../admin/api';
 import { CoachPhotoPicker, photoError } from '../admin/CoachPhoto';
 import { useLoad } from '../admin/data';
 import { licenseLabels, licenseTones, type LicenseStatus } from '../admin/LicensesPanel';
-import { Badge, Confirm, EntityForm, LoadState, Notice, checked, str } from '../admin/ui';
+import { Badge, Confirm, EntityForm, LoadState, Notice, checked, choices, str } from '../admin/ui';
 import { ErrorNotice, Icon } from '../auth/components';
 import { useRequest } from '../auth/useRequest';
 import type { Account } from '../api/auth';
 import { useSession } from '../auth/session';
 import { validEmail } from '../auth/validation';
 import '../admin/admin.css';
+
+/** Sujets des e-mails d’administration (`AdminTopic` de l’API). */
+const ADMIN_TOPICS = [
+  { value: 'contact_request', label: 'Demandes de contact' },
+  { value: 'change_request', label: 'Demandes de modification d’événement' },
+  { value: 'event_request', label: 'Demandes de nouvel événement des coachs' },
+  { value: 'registration_request', label: 'Demandes d’inscription aux événements' },
+  { value: 'staff_request', label: 'Autres demandes des coachs' },
+  { value: 'question', label: 'Questions des adhérents' },
+  { value: 'dossier', label: 'Dossiers d’inscription' },
+  { value: 'event_cancelled', label: 'Événements annulés ou rétablis' },
+  { value: 'event_conflict', label: 'Événements en conflit' },
+  { value: 'capacity', label: 'Dépassements de capacité' },
+  { value: 'event_changed', label: 'Événements modifiés' },
+  { value: 'event_deleted', label: 'Événements supprimés par un coach' },
+  { value: 'ffvb', label: 'Calendrier FFVB' },
+  { value: 'referent_missing', label: 'Référents à réattribuer' },
+  { value: 'duplicate_user', label: 'Doublons de comptes' },
+];
+const ALL_TOPICS = ADMIN_TOPICS.map((topic) => topic.value);
 
 export function ProfilePage({ account }: { account: Account }) {
   const session = useSession();
@@ -43,7 +63,8 @@ export function ProfilePage({ account }: { account: Account }) {
           },
           {
             name: 'followed_email',
-            label: 'Modifications des événements favoris',
+            label:
+              'Modifications des événements favoris, annulations et rétablissements de mes équipes',
             type: 'checkbox',
           },
           {
@@ -54,9 +75,12 @@ export function ProfilePage({ account }: { account: Account }) {
           ...(account.roles.includes('admin')
             ? [
                 {
-                  name: 'admin_email',
-                  label: 'Notifications d’administration',
-                  type: 'checkbox' as const,
+                  name: 'admin_topics',
+                  label: 'E-mails d’administration',
+                  type: 'choices' as const,
+                  options: ADMIN_TOPICS,
+                  all: true,
+                  hint: 'Les notifications restent toutes visibles dans l’application. Les événements que vous suivez, encadrez ou dont vous êtes référent dépendent des deux cases ci-dessus.',
                 },
               ]
             : []),
@@ -65,7 +89,7 @@ export function ProfilePage({ account }: { account: Account }) {
           email: account.email ?? '',
           followed_email: account.followed_email,
           referent_email: account.referent_email,
-          admin_email: account.admin_email,
+          admin_topics: account.admin_email ? (account.admin_email_topics ?? ALL_TOPICS) : [],
         }}
         onSave={async (values, signal) => {
           const address = str(values, 'email').trim();
@@ -74,6 +98,9 @@ export function ProfilePage({ account }: { account: Account }) {
           const csrf = session.csrfToken();
           if (!csrf) throw new Error('Rechargez la page pour retrouver votre session.');
           const api = createAdminApi(session.csrfToken, session.clear);
+          const topics = ALL_TOPICS.filter((topic) =>
+            choices(values, 'admin_topics').includes(topic),
+          );
           const updated = await api.request<Account>(
             '/preferences',
             'PUT',
@@ -81,7 +108,12 @@ export function ProfilePage({ account }: { account: Account }) {
               email: address ? address.toLowerCase() : null,
               followed_email: checked(values, 'followed_email'),
               referent_email: checked(values, 'referent_email'),
-              admin_email: checked(values, 'admin_email'),
+              // Réglage réservé aux administrateurs : celui des autres comptes ne change pas.
+              ...(account.roles.includes('admin') && {
+                admin_email: topics.length > 0,
+                // Tous cochés : les futurs sujets arriveront aussi.
+                admin_email_topics: topics.length === ALL_TOPICS.length ? null : topics,
+              }),
             },
             signal,
           );

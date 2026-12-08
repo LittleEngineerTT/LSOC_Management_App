@@ -23,7 +23,7 @@ from app.api.schemas import (
     SlotSearchInput,
     SlotView,
 )
-from app.core.security import token
+from app.core.security import now, token
 from app.domain.capacity import capacity_segments
 from app.persistence.models import (
     AvailabilityBlock,
@@ -47,10 +47,12 @@ from app.persistence.models import (
 )
 from app.services.notifications import (
     admins,
+    cancellation_notice,
     conflict_lifted,
-    event_changed,
     event_conflicted,
     event_deleted,
+    event_updated,
+    near_cutoff,
 )
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -196,8 +198,25 @@ def set_cancellation(
         sync_conflict(db, event, actor, record=False)
     revision(db, event, actor, before, "cancel" if cancelled else "reopen")
     db.flush()
-    event_changed(db, event, actor.id, before)
+    event_updated(db, event, actor.id, before)
     return event
+
+
+def announce_cancellations(db: Session) -> int:
+    """Annonce à leur équipe les événements annulés longtemps à l’avance, dès qu’ils ont lieu
+    dans les deux semaines ; renvoie leur nombre."""
+    lock_planning(db)
+    events = db.scalars(
+        select(Event)
+        .where(
+            Event.cancelled.is_(True),
+            Event.cancel_notified.is_(False),
+            Event.ends_at > now(),
+            Event.starts_at <= near_cutoff(),
+        )
+        .order_by(Event.starts_at, Event.id)
+    ).all()
+    return sum(cancellation_notice(db, event, None) for event in events)
 
 
 def sync_conflict(db: Session, event: Event, actor: User | None, record: bool = True) -> bool:
@@ -228,7 +247,10 @@ def sync_conflict(db: Session, event: Event, actor: User | None, record: bool = 
     if raised and block is not None:
         event_conflicted(db, event, block)
     elif lifted:
-        conflict_lifted(db, event)
+        conflict_lifted(db, event, actor.id if actor else None)
+        if record:
+            # Événement rétabli pendant le conflit : l’équipe apprend enfin qu’il a lieu.
+            cancellation_notice(db, event, actor.id if actor else None)
     return block is not None
 
 
@@ -275,6 +297,9 @@ def check_capacity(db: Session, event: Event, actor: User | None, force: bool) -
             not force or (actor is not None and "admin" not in actor.roles)
         ):
             raise HTTPException(409, {"code": "capacity_exceeded", "segments": conflicts})
+        # Dépassement confirmé par un administrateur : choix assumé, visible dans les conflits.
+        if not event.ffvb_match_id:
+            return True
         admins(
             db,
             f"capacity:{event.id}:{event.version}",
@@ -1032,7 +1057,7 @@ def change_event(
     forced = False if defer_capacity else check_capacity(db, event, actor, force)
     revision(db, event, actor, before, "update", forced)
     if notify_change:
-        event_changed(db, event, actor.id, before)
+        event_updated(db, event, actor.id, before)
     return event
 
 

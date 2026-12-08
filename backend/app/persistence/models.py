@@ -64,6 +64,8 @@ class User(Identity, Base):
     followed_email: Mapped[bool] = mapped_column(Boolean, default=True)
     referent_email: Mapped[bool] = mapped_column(Boolean, default=True)
     admin_email: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Sujets d’administration voulus par e-mail (`AdminTopic`) ; nul : tous.
+    admin_email_topics: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
     # Dernière activité (connexion ou session prolongée) : base de la purge après 2 ans.
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     # Photo d’un entraîneur sur le S3 (« photos/… ») ; nulle : pas de photo.
@@ -347,6 +349,8 @@ class Event(Identity, Base):
     cancel_reason: Mapped[str] = mapped_column(String(20), default="", server_default="")
     # Précision du motif (titre de l’indisponibilité).
     cancel_note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    # L’équipe a été prévenue de l’annulation, et pas encore d’un rétablissement.
+    cancel_notified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     version: Mapped[int] = mapped_column(Integer, default=1)
     series_id: Mapped[str | None] = mapped_column(ForeignKey("event_series.id"), index=True)
     exception: Mapped[bool] = mapped_column(Boolean, default=False)

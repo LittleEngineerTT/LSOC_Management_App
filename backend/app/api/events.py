@@ -458,8 +458,6 @@ def update_series(series_id: str, body: SeriesChange, db: DB, actor: Actor) -> l
                 notify_change=False,
             )
         )
-    # Une notification pour la série, au lieu d’une par occurrence.
-    series_changed(db, result, actor.id, before)
     db.flush()
     conflicts = []
     for event in result:
@@ -488,6 +486,9 @@ def update_series(series_id: str, body: SeriesChange, db: DB, actor: Actor) -> l
                 )
                 if audit is not None:
                     audit.forced = True
+    # Une notification pour la série, au lieu d’une par occurrence ; après les conflits, dont
+    # dépend l’annonce d’un rétablissement.
+    series_changed(db, result, actor.id, before)
     return result
 
 

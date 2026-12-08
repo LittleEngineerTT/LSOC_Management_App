@@ -48,5 +48,5 @@ export function useMyEvents() {
       return { event, reasons };
     })
     .filter((item) => item.reasons.length > 0);
-  return { result, events };
+  return { result, events, all: list };
 }

@@ -220,13 +220,21 @@ def privacy() -> None:
             logger.info("%s compte(s) inactif(s) effacé(s)", erased)
 
 
+def announce() -> None:
+    """Événements annulés de longue date qui entrent dans les deux semaines."""
+    from app.services.events import announce_cancellations
+
+    with SessionFactory.begin() as db:
+        announce_cancellations(db)
+
+
 def stop(signum: int, frame: FrameType | None) -> None:
     global _stopping
     _stopping = True
 
 
 def run_cycle() -> None:
-    for operation in (process_ffvb, process_emails, cleanup_expired, privacy):
+    for operation in (process_ffvb, announce, process_emails, cleanup_expired, privacy):
         try:
             operation()
         except Exception:

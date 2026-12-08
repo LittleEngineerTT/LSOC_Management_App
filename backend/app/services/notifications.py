@@ -2,17 +2,18 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import delete, false, or_, select
 from sqlalchemy import event as orm_event
-from sqlalchemy import false, or_, select
 from sqlalchemy.orm import Session, SessionTransaction
 
 from app.core.config import settings
 from app.core.security import cipher, now
 from app.persistence.models import (
+    Assignment,
     AvailabilityBlock,
     EmailJob,
     Event,
@@ -21,6 +22,7 @@ from app.persistence.models import (
     QuestionMessage,
     QuestionThread,
     Registration,
+    Team,
     User,
 )
 from app.services.mails import (
@@ -38,6 +40,9 @@ from app.services.mails import (
 )
 
 PARIS = ZoneInfo("Europe/Paris")
+# Une annulation prévient toute l’équipe, et un conflit ses coachs, si l’événement a lieu dans ce
+# délai (même durée que « Événements à risque » sur l’accueil).
+RISK_NOTICE = timedelta(days=14)
 
 
 # Catégorie d’e-mail de chaque type de notification. Les e-mails d’une même catégorie attendent
@@ -46,6 +51,7 @@ EMAIL_CATEGORIES = {
     "capacity_conflict": "capacity",
     "capacity_exceeded": "capacity",
     "event_cancelled": "cancelled",
+    "event_reopened": "reopened",
     "event_conflict": "conflict",
     "event_changed": "changed",
     "event_deleted": "deleted",
@@ -71,10 +77,22 @@ EMAIL_CATEGORIES = {
     "license": "license",
     "license_renewal": "license",
 }
+# Sujet choisi par les administrateurs (`AdminTopic`) pour les types réunis sous un même sujet ;
+# les autres types sont leur propre sujet.
+ADMIN_TOPICS = {
+    "capacity_conflict": "capacity",
+    "capacity_exceeded": "capacity",
+    "event_reopened": "event_cancelled",
+    "ffvb_added": "ffvb",
+    "ffvb_unmapped": "ffvb",
+    "ffvb_missing": "ffvb",
+    "ffvb_conflict": "ffvb",
+}
 # Objet d’un e-mail groupé, selon sa catégorie ; `{n}` est le nombre de notifications réunies.
 EMAIL_SUBJECTS = {
     "capacity": "{n} événements ont une capacité dépassée",
     "cancelled": "{n} événements ont été annulés",
+    "reopened": "{n} événements ont été rétablis",
     "conflict": "{n} conflits d’événements à suivre",
     "changed": "{n} événements ont été modifiés",
     "deleted": "{n} événements ont été supprimés",
@@ -88,6 +106,12 @@ EMAIL_SUBJECTS = {
     "dossier": "{n} mises à jour de dossiers",
     "license": "{n} mises à jour de licence",
 }
+
+
+def admin_wants(user: User, kind: str) -> bool:
+    """E-mail voulu par un administrateur pour ce type d’alerte d’administration."""
+    topics = user.admin_email_topics
+    return user.admin_email and (topics is None or ADMIN_TOPICS.get(kind, kind) in topics)
 
 
 def email(
@@ -196,9 +220,14 @@ def write(db: Session, user: User, item: Pending) -> None:
         )
     )
     if item.send_email:
-        content = details(db, item)
+        mail = item
+        # Un regroupement peut mêler des sujets que le compte ne veut pas par e-mail.
+        wanted = [child for child in item.items if child.send_email]
+        if len(wanted) < len(item.items):
+            mail = wanted[0] if len(wanted) == 1 else summary(wanted)
+        content = details(db, mail)
         email(
-            db, user, item.key, item.title, content.text, item.kind, content.html, target(db, item)
+            db, user, item.key, mail.title, content.text, mail.kind, content.html, target(db, mail)
         )
 
 
@@ -340,7 +369,7 @@ def admins(
                 kind,
                 title,
                 event_id,
-                user.admin_email,
+                admin_wants(user, kind),
                 body=body,
                 link=link,
                 blocks=blocks,
@@ -439,16 +468,37 @@ def concerned(db: Session, event: Event) -> set[str]:
     return followed | registered_users(db, event)
 
 
+def near_cutoff() -> datetime:
+    """Début le plus tardif d’un événement proche."""
+    return now() + RISK_NOTICE
+
+
+def near(event: Event) -> bool:
+    """Pas encore terminé et prévu dans les deux prochaines semaines."""
+    return event.ends_at > now() and event.starts_at <= near_cutoff()
+
+
+def event_coaches(db: Session, event: Event) -> set[str]:
+    """Référents de l’événement et, s’il est proche, coachs et référents de ses équipes."""
+    coaches = set(event.referent_ids)
+    if near(event):
+        coaches |= {user_id for user_id, coach in event_members(db, event).items() if coach}
+    return coaches
+
+
 def conflict_recipients(db: Session, event: Event) -> list[tuple[User, bool, bool]]:
-    """Administrateurs et référents actifs d’un événement en conflit : (compte, administrateur,
-    e-mail selon ses préférences). Les membres ne sont pas prévenus d’un conflit, seulement
+    """Administrateurs, référents et, si l’événement est proche, coachs de ses équipes : (compte,
+    administrateur, e-mail selon ses préférences). Les membres ne sont pas prévenus d’un conflit, seulement
     d’une annulation réelle."""
     result = []
+    referents = event_coaches(db, event)
     for user in db.scalars(select(User).where(User.active.is_(True))):
         is_admin = "admin" in user.roles
-        is_ref = user.id in event.referent_ids
+        is_ref = user.id in referents
         if is_admin or is_ref:
-            send = (is_admin and user.admin_email) or (is_ref and user.referent_email)
+            send = (is_admin and admin_wants(user, "event_conflict")) or (
+                is_ref and user.referent_email
+            )
             result.append((user, is_admin, bool(send)))
     return result
 
@@ -475,11 +525,22 @@ def event_conflicted(db: Session, event: Event, block: AvailabilityBlock) -> Non
         )
 
 
-def conflict_lifted(db: Session, event: Event) -> None:
+def by_admin(db: Session, actor_id: str | None) -> bool:
+    """Opération d’un administrateur : les autres n’en sont pas prévenus à ce seul titre, sauf
+    si elle laisse quelque chose à traiter."""
+    actor = db.get(User, actor_id) if actor_id else None
+    return actor is not None and "admin" in actor.roles
+
+
+def conflict_lifted(db: Session, event: Event, actor_id: str | None) -> None:
     """Conflit levé (indisponibilité supprimée, réduite ou événement déplacé) : les mêmes
-    administrateurs et référents en sont prévenus."""
+    comptes en sont prévenus, sauf les administrateurs si l’un d’eux l’a levé."""
+    done = by_admin(db, actor_id)
+    staff = event_coaches(db, event)
     day = event.starts_at.astimezone(PARIS).strftime("%d/%m/%Y")
     for user, _, send in conflict_recipients(db, event):
+        if done and user.id not in staff:
+            continue
         notify(
             db,
             user,
@@ -510,7 +571,7 @@ def ffvb_added(db: Session, event: Event) -> None:
             "ffvb_added",
             f"Match ajouté : {event.title} du {day}",
             event.id,
-            (is_ref and user.referent_email) or (is_admin and user.admin_email),
+            (is_ref and user.referent_email) or (is_admin and admin_wants(user, "ffvb_added")),
         )
 
 
@@ -537,7 +598,9 @@ def event_deleted(db: Session, event: Event, actor_id: str | None) -> None:
         )
 
 
-def changed_recipients(db: Session, event: Event, actor_id: str | None) -> dict[str, bool]:
+def changed_recipients(
+    db: Session, event: Event, actor_id: str | None, kind: str = "event_changed"
+) -> dict[str, bool]:
     """Destinataires d’une modification, avec l’envoi ou non d’un e-mail à chacun."""
     followed = set(
         db.scalars(
@@ -551,16 +614,18 @@ def changed_recipients(db: Session, event: Event, actor_id: str | None) -> dict[
     )
     # Un inscrit est prévenu comme s’il suivait l’événement.
     followed |= registered_users(db, event)
+    # Entre administrateurs, une opération courante ne se signale pas.
+    tell_admins = actor_id is not None and not by_admin(db, actor_id)
     recipients: dict[str, bool] = {}
     for user in db.scalars(select(User).where(User.active.is_(True))):
         is_ref = user.id in event.referent_ids
-        is_admin = "admin" in user.roles and actor_id is not None and actor_id != user.id
+        is_admin = "admin" in user.roles and tell_admins
         if user.id not in followed and not is_ref and not is_admin:
             continue
         recipients[user.id] = user.id != actor_id and bool(
             (user.id in followed and user.followed_email)
             or (is_ref and user.referent_email)
-            or (is_admin and user.admin_email)
+            or (is_admin and admin_wants(user, kind))
         )
     return recipients
 
@@ -589,6 +654,108 @@ def event_changed(
         )
 
 
+def event_members(db: Session, event: Event) -> dict[str, bool]:
+    """Adhérents d’un événement ; vrai pour un coach ou un référent d’équipe.
+
+    Joueurs et coachs des équipes organisatrices ou, sans équipe, de toutes celles des
+    sections concernées. Une équipe seulement invitée à s’inscrire n’en fait pas partie : ses
+    inscrits sont déjà prévenus en leur nom.
+    """
+    scope = (
+        Team.id.in_(event.team_ids) if event.team_ids else Team.section_id.in_(event.section_ids)
+    )
+    teams = list(db.scalars(select(Team).where(scope)))
+    members: dict[str, bool] = {}
+    for assignment in db.scalars(
+        select(Assignment).where(Assignment.team_id.in_([team.id for team in teams]))
+    ):
+        coach = assignment.kind == "coach"
+        members[assignment.user_id] = members.get(assignment.user_id, False) or coach
+    for team in teams:
+        members |= dict.fromkeys(team.referent_ids, True)
+    return members
+
+
+def team_notice(
+    db: Session,
+    event: Event,
+    actor_id: str | None,
+    kind: str,
+    key: str,
+    status: str,
+    body: str,
+    unsent: set[str],
+) -> None:
+    """Alerte adressée à toute l’équipe, en plus des personnes prévenues d’une modification ;
+    sans e-mail pour les comptes de `unsent`."""
+    recipients = changed_recipients(db, event, actor_id, kind)
+    members = event_members(db, event)
+    for user in db.scalars(select(User).where(User.id.in_(list(members)), User.active.is_(True))):
+        wanted = user.followed_email or (members[user.id] and user.referent_email)
+        recipients[user.id] = recipients.get(user.id, False) or (user.id != actor_id and wanted)
+    day = event.starts_at.astimezone(PARIS).strftime("%d/%m/%Y")
+    label = "Match" if event.kind == "match" else "Événement"
+    for user_id, send in recipients.items():
+        notify(
+            db,
+            db.get_one(User, user_id),
+            f"{key}:{event.id}:{event.version}",
+            kind,
+            f"{label} {status} : {event.title} du {day}",
+            event.id,
+            send and user_id not in unsent,
+            body=body,
+        )
+
+
+def drop_emails(db: Session, event: Event, key: str) -> set[str]:
+    """Retire les e-mails encore en attente d’une alerte devenue fausse ; renvoie leurs
+    destinataires."""
+    return set(
+        db.scalars(
+            delete(EmailJob)
+            .where(EmailJob.dedupe_key.startswith(f"{key}:{event.id}:"), EmailJob.sent_at.is_(None))
+            .returning(EmailJob.user_id)
+        )
+    )
+
+
+def cancellation_notice(db: Session, event: Event, actor_id: str | None) -> bool:
+    """Prévient l’équipe que l’événement est annulé ou finalement rétabli ; faux sans alerte.
+
+    `cancel_notified` retient que l’équipe le croit annulé : une seule alerte par annulation,
+    dès qu’il a lieu dans les deux semaines, et une nouvelle s’il est rétabli puis réannulé.
+    """
+    if event.cancelled:
+        if event.cancel_notified or not near(event):
+            return False
+        event.cancel_notified = True
+        drop_emails(db, event, "reopened")
+        body = "Il n’aura pas lieu à la date prévue."
+        team_notice(db, event, actor_id, "event_cancelled", "cancelled", "annulé", body, set())
+        return True
+    if not event.cancel_notified:
+        return False
+    unsent = drop_emails(db, event, "cancelled")
+    # Rétabli mais en conflit : l’équipe attend la levée du conflit pour l’apprendre.
+    if event.conflict:
+        return False
+    event.cancel_notified = False
+    if event.ends_at <= now():
+        return False
+    body = "Il n’est plus annulé : il aura bien lieu."
+    # Qui n’a pas encore reçu l’e-mail d’annulation n’a pas besoin de celui-ci.
+    team_notice(db, event, actor_id, "event_reopened", "reopened", "rétabli", body, unsent)
+    return True
+
+
+def event_updated(db: Session, event: Event, actor_id: str | None, before: dict[str, Any]) -> None:
+    """Après une modification : annulation ou rétablissement annoncé à toute l’équipe, sinon
+    « Événement modifié » aux personnes qui le suivent."""
+    if not cancellation_notice(db, event, actor_id):
+        event_changed(db, event, actor_id, before)
+
+
 def series_changed(
     db: Session,
     events: list[Event],
@@ -601,6 +768,8 @@ def series_changed(
     e-mail si l’une d’elles le justifie ; la notification ouvre la première occurrence, dont
     l’e-mail montre l’avant et l’après (`before` : état d’avant de chaque occurrence).
     """
+    # Une occurrence annulée ou rétablie a sa propre alerte, adressée à toute l’équipe.
+    events = [event for event in events if not cancellation_notice(db, event, actor_id)]
     if not events:
         return
     recipients: dict[str, bool] = {}

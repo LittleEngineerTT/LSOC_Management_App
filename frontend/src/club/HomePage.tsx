@@ -11,10 +11,11 @@ import { eventStatus, StatusBadge, useEventLink } from './events';
 import { useMyEvents } from './myEvents';
 import { ReleaseNotes } from './ReleaseNotes';
 import { RecentResults } from './RecentResults';
+import { RiskyEvents } from './RiskyEvents';
 
 export function HomePage() {
   const { account, admin } = useClub();
-  const { result, events } = useMyEvents();
+  const { result, events, all } = useMyEvents();
   const link = useEventLink();
   // Une séance seulement ouverte n’est pas un rendez-vous tant qu’on n’y est pas inscrit.
   const next = events
@@ -28,6 +29,7 @@ export function HomePage() {
         <p>Voici ce qui vous attend au club.</p>
       </div>
       {admin && <AdminSummary />}
+      {result.data && <RiskyEvents events={all} />}
       {/* À la une : nouveautés de la version et derniers résultats, côte à côte. */}
       <div className="club-highlights">
         <ReleaseNotes />

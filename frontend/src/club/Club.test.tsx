@@ -1148,3 +1148,31 @@ it('réserve la recherche de créneau aux administrateurs', async () => {
   expect(screen.queryByRole('link', { name: 'Recherche de créneau' })).not.toBeInTheDocument();
   expect(screen.queryByRole('form', { name: 'Recherche de créneau' })).not.toBeInTheDocument();
 });
+
+it('l’accueil liste les événements à risque : ses équipes pour un coach, tout le club pour un admin, rien pour un joueur', async () => {
+  const soon = (days: number, hours = 0) => new Date(Date.now() + days * 86_400_000 + hours * 3_600_000).toISOString();
+  const risky = (id: string, title: string, days: number, values: object) => ({ ...training, id, title, referent_ids: [], starts_at: soon(days), ends_at: soon(days, 2), ...values });
+  routes['/teams'] = [{ id: 't1', name: 'Loisir 1', section_id: 's1', referent_ids: [] }, { id: 't2', name: 'Loisir 2', section_id: 's1', referent_ids: [] }];
+  routes['/users/m1/assignments'] = [{ id: 'as1', user_id: 'm1', team_id: 't1', kind: 'coach' }];
+  routes['/events'] = [
+    risky('r1', 'Séance en travaux', 3, { team_ids: ['t1'], conflict: true, conflict_note: 'Travaux' }),
+    risky('r2', 'Match annulé de l’équipe', 5, { team_ids: ['t1'], cancelled: true }),
+    risky('r3', 'Autre équipe', 6, { team_ids: ['t2'], cancelled: true }),
+    risky('r4', 'Trop lointain', 16, { team_ids: ['t1'], conflict: true }),
+    risky('r5', 'Sans problème', 4, { team_ids: ['t1'] }),
+  ];
+  const titles = async () => within(await screen.findByRole('region', { name: 'Événements à risque' })).getAllByRole('link').map((item) => item.textContent);
+  account = { ...member, roles: ['member', 'coach'] };
+  open('/app');
+  expect(await titles()).toEqual(['Séance en travaux', 'Match annulé de l’équipe']);
+  expect(screen.getByRole('region', { name: 'Événements à risque' })).toHaveTextContent('Loisir 1 · Travaux');
+  cleanup();
+  account = admin;
+  open('/app');
+  expect(await titles()).toEqual(['Séance en travaux', 'Match annulé de l’équipe', 'Autre équipe']);
+  cleanup();
+  account = member;
+  open('/app');
+  expect((await screen.findAllByRole('link', { name: 'Sans problème' })).length).toBe(1);
+  expect(screen.queryByRole('region', { name: 'Événements à risque' })).not.toBeInTheDocument();
+});

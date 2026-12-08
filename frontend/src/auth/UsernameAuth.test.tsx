@@ -32,5 +32,23 @@ it('permet d’effacer l’adresse facultative depuis les préférences de notif
   await userEvent.clear(await screen.findByLabelText('Adresse e-mail de notification (facultative)'));
   await userEvent.click(screen.getByRole('button', { name: 'Enregistrer les préférences' }));
   await screen.findByText('Préférences enregistrées.');
-  expect(fetchMock).toHaveBeenCalledWith('/api/v1/preferences', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ email: null, followed_email: true, referent_email: true, admin_email: true }) }));
+  expect(fetchMock).toHaveBeenCalledWith('/api/v1/preferences', expect.objectContaining({ method: 'PUT', body: JSON.stringify({ email: null, followed_email: true, referent_email: true, admin_email: true, admin_email_topics: null }) }));
+});
+it('un administrateur choisit les sujets reçus par e-mail', async () => {
+  const account = { id: 'a', username: 'admin', first_name: 'Admin', active: true, roles: ['admin'], email: 'notify@example.org', followed_email: true, referent_email: true, admin_email: true, admin_email_topics: ['contact_request', 'ffvb'] };
+  const bodies: Record<string, unknown>[] = [];
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
+    if (!String(input).endsWith('/preferences')) return new Response(JSON.stringify(account));
+    bodies.push(JSON.parse(String(init?.body)));
+    return new Response(JSON.stringify({ ...account, ...bodies.at(-1) }));
+  }));
+  document.cookie = 'lsoc_csrf=csrf; path=/';
+  render(<MemoryRouter initialEntries={['/app/profil']}><AuthApp /></MemoryRouter>);
+  expect(await screen.findByLabelText('Demandes de contact')).toBeChecked();
+  expect(screen.getByLabelText('Événements modifiés')).not.toBeChecked();
+  await userEvent.click(screen.getByLabelText('Calendrier FFVB'));
+  await userEvent.click(screen.getByLabelText('Demandes de modification d’événement'));
+  await userEvent.click(screen.getByRole('button', { name: 'Enregistrer les préférences' }));
+  await screen.findByText('Préférences enregistrées.');
+  expect(bodies[0]).toMatchObject({ admin_email: true, admin_email_topics: ['contact_request', 'change_request'] });
 });

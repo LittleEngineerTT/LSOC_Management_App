@@ -63,6 +63,7 @@ from app.services.notifications import (
     admins,
     email,
     event_changed,
+    event_updated,
     ffvb_added,
     grouping,
 )
@@ -321,7 +322,7 @@ def apply_official(
             origin="human" if actor else "ffvb",
         )
         if not initial:
-            event_changed(db, event, actor.id if actor else None, before)
+            event_updated(db, event, actor.id if actor else None, before)
         if event.occupancy_unknown:
             admins(
                 db,

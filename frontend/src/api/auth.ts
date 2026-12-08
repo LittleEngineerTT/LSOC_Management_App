@@ -14,6 +14,8 @@ export interface Account {
   followed_email: boolean;
   referent_email: boolean;
   admin_email: boolean;
+  /** Sujets d’administration voulus par e-mail ; nul ou absent : tous. */
+  admin_email_topics?: string[] | null;
   /** Photo d’entraîneur sur le stockage public ; nulle sans photo. */
   photo_url?: string | null;
 }
