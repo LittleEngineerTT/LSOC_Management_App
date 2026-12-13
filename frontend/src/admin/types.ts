@@ -16,6 +16,8 @@ export interface User {
   messaging_allowed: boolean;
   /** Photo d’entraîneur sur le stockage public ; nulle sans photo. */
   photo_url?: string | null;
+  /** Numéro vérifié pour les codes de connexion ; faux : à saisir à la prochaine connexion. */
+  sms_enrolled?: boolean;
 }
 export interface Invitation {
   user: User;

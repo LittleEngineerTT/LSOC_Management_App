@@ -3,7 +3,7 @@ from sqlalchemy import select, text
 
 from app.persistence.database import SessionFactory
 from app.persistence.models import EmailJob, Event, FFVBMatchState, FFVBSource, Team
-from conftest import add_user, login, set_referents
+from conftest import add_user, login, relogin, set_referents
 from test_ffvb import configure, sync
 from test_migrations import run
 
@@ -127,6 +127,8 @@ def test_migration_realigns_ffvb_matches_left_with_the_former_referent(admin: Te
         realigned = set(db.scalars(text("SELECT e.referent_id FROM events e JOIN ffvb_matches m ON m.id = e.ffvb_match_id")))
     assert realigned == {'next', 'special'}
     run('upgrade', 'head')
+    # La migration de la vérification par SMS ferme toutes les sessions.
+    relogin(admin)
     assert ffvb_referents() == {'next', 'special'}
     assert admin.get(f'/api/v1/events/{others[0].id}').json()['version'] == others[0].version + 1
 

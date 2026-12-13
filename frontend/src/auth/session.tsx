@@ -1,15 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ApiError, authApi, csrfCookie, type Account, type LoginResult } from '../api/auth';
+import {
+  ApiError,
+  authApi,
+  csrfCookie,
+  type Account,
+  type LoginResult,
+  type SecondFactor,
+} from '../api/auth';
 
 interface Session {
   account: Account | null;
   /** Visite sans compte, par défaut : accueil, matchs FFVB et Notre club seulement. */
   guest: boolean;
+  /** Mot de passe accepté, code SMS à saisir : l’application reste fermée. */
+  secondFactor: SecondFactor | null;
   state: 'idle' | 'loading' | 'ready' | 'error';
   error: string;
   retry: () => void;
   connected: (result: LoginResult) => void;
+  /** Nouvelle étape SMS (numéro ajouté, code renvoyé). */
+  secondFactorChanged: (value: SecondFactor) => void;
   clear: () => void;
   csrfToken: () => string | undefined;
   logout: (signal: AbortSignal) => Promise<void>;
@@ -24,6 +35,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     location.pathname.startsWith('/app');
   const [account, setAccount] = useState<Account | null>(null);
   const [csrf, setCsrf] = useState<string>();
+  const [secondFactor, setSecondFactor] = useState<SecondFactor | null>(null);
   const [state, setState] = useState<Session['state']>('idle');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -56,10 +68,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(() => {
     setAccount(null);
     setCsrf(undefined);
+    setSecondFactor(null);
     setState('ready');
   }, []);
   const connected = useCallback((result: LoginResult) => {
-    setAccount(result.user);
+    // Sans le code SMS, le compte n’est pas encore connecté.
+    setAccount(result.second_factor ? null : result.user);
+    setSecondFactor(result.second_factor ?? null);
     setCsrf(result.csrf_token);
     setState('ready');
   }, []);
@@ -87,10 +102,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         account,
         // Sans compte, on visite le club en invité ; se connecter reste possible à tout moment.
         guest: !account,
+        secondFactor,
         state,
         error,
         retry,
         connected,
+        secondFactorChanged: setSecondFactor,
         clear,
         csrfToken,
         logout,

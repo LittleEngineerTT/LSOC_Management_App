@@ -12,7 +12,16 @@ const loginResponse = await fetch("http://localhost:8000/api/v1/auth/login", {
   body: JSON.stringify({ username, password }),
 });
 if (!loginResponse.ok) throw new Error("Connexion refusée");
-const { user, csrf_token } = await loginResponse.json();
+const { user, csrf_token, second_factor } = await loginResponse.json();
+// second_factor non nul : la session n’ouvre rien tant que le code SMS n’est pas saisi.
+// mode "enroll" : POST /auth/second-factor/phone { phone } envoie d’abord un code au numéro saisi.
+const verified = await fetch("http://localhost:8000/api/v1/auth/second-factor/verify", {
+  method: "POST",
+  credentials: "include",
+  headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf_token },
+  body: JSON.stringify({ code }),
+});
+const { csrf_token: sessionCsrf } = await verified.json(); // nouvelle session, nouveau jeton
 
 // Pour toutes les mutations authentifiées :
 const response = await fetch("http://localhost:8000/api/v1/events/" + eventId, {
@@ -24,6 +33,17 @@ const response = await fetch("http://localhost:8000/api/v1/events/" + eventId, {
 ```
 
 Le cookie `lsoc_session` est HttpOnly. Le jeton CSRF est aussi disponible dans le cookie `lsoc_csrf`, lisible après rechargement sur le même hôte. Connexion : `POST /auth/login`, état courant : `GET /auth/me`, déconnexion : `POST /auth/logout`. La session expire après `LSOC_SESSION_IDLE_DAYS` jours sans activité (30 par défaut, soit un mois) : chaque requête authentifiée repousse l’échéance, au plus une fois par heure, et renouvelle alors les deux cookies. `GET /unread`, interrogé automatiquement, ne compte pas comme une activité. Une expiration renvoie 401 ; le frontend revient à la connexion. La protection CSRF renvoie 403 et ne doit pas être contournée. Le `POST /auth/logout` exige également le jeton CSRF.
+
+### Vérification en deux étapes par SMS
+
+Obligatoire pour tous les comptes. `POST /auth/login` ne fait que vérifier le mot de passe : il ouvre une session « en attente » de 15 minutes et renvoie `second_factor`. Toute autre route répond 401 avec cette session ; seules la déconnexion et les routes ci-dessous l’acceptent (jeton CSRF exigé).
+
+- `second_factor.mode = "verify"` : un code à 6 chiffres part au numéro du compte, masqué dans `phone_hint`.
+- `second_factor.mode = "enroll"` : le compte n’a pas de numéro (comptes antérieurs à la 2FA, nouveaux comptes, numéro réinitialisé). `POST /auth/second-factor/phone { phone }` envoie un code au numéro saisi, français (`06…`) ou international (`+32…`) ; il n’est enregistré qu’une fois le code saisi. Un même numéro peut servir à plusieurs comptes.
+- `POST /auth/second-factor/verify { code }` : 200 avec `user` et un nouveau `csrf_token` ; le cookie de session est remplacé par une session complète. Code faux : 400, essais restants dans `detail`.
+- `POST /auth/second-factor/resend` : nouveau code, après 30 s d’attente.
+
+Un code vaut 10 minutes et 5 essais ; 5 envois au plus par connexion, 10 SMS par heure et par compte (429 au-delà). `DELETE /users/{id}/phone` (administrateur) oublie le numéro d’un téléphone perdu et ferme les sessions du compte ; `UserView.sms_enrolled` indique si un numéro est vérifié. Les SMS passent par la passerelle `LSOC_SMS_URL` avec la clé `LSOC_SMS_API_KEY`.
 
 | Statut | Signification |
 | --- | --- |

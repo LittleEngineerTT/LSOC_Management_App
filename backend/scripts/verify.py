@@ -1,5 +1,6 @@
 """Vérification séquentielle sur une base PostgreSQL dédiée aux tests."""
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -61,6 +62,17 @@ with log_path.open('w') as log:
             bootstrap = client.post('/api/v1/auth/login', json={'username': 'bootstrap', 'password': bootstrap_password})
             assert bootstrap.status_code == 200, bootstrap.text
             login = client.post('/api/v1/auth/login', json={'username': 'admin', 'password': 'valid-password-12345'})
+            assert login.status_code == 200, login.text
+            # Mot de passe seul : l’application reste fermée jusqu’au code SMS.
+            assert client.get('/api/v1/events').status_code == 401
+            client.headers['X-CSRF-Token'] = login.json()['csrf_token']
+            if login.json()['second_factor']['mode'] == 'enroll':
+                enrolled = client.post('/api/v1/auth/second-factor/phone', json={'phone': '06 12 34 56 78'})
+                assert enrolled.status_code == 200, enrolled.text
+            # Sans LSOC_SMS_API_KEY, en développement, le texte du SMS est écrit dans le journal.
+            codes = re.findall(r'code de connexion est (\d{6})', log_path.read_text())
+            assert codes, 'Code SMS absent de api-smoke.log'
+            login = client.post('/api/v1/auth/second-factor/verify', json={'code': codes[-1]})
             assert login.status_code == 200, login.text
             assert client.get('/api/v1/events').status_code == 200
             assert client.get('/openapi.json').json()['info']['version'] == '1.0.0'

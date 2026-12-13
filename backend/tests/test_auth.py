@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.core.security import now
 from app.persistence.database import SessionFactory
 from app.persistence.models import AuthToken, EmailJob, LoginSession, User
-from conftest import PASSWORD, add_user, grant_license, login
+from conftest import PASSWORD, add_user, grant_license, login, verify_sms
 
 
 def test_bad_login_and_csrf(client: TestClient, admin: TestClient) -> None:
@@ -81,10 +81,8 @@ def test_delete_account_invalidates_access_and_purges(admin: TestClient) -> None
 
 
 def test_session_expires_only_after_a_month_without_activity(client: TestClient) -> None:
-    response = client.post('/api/v1/auth/login', json={'username': 'admin', 'password': PASSWORD})
-    assert response.status_code == 200
+    response = verify_sms(client, client.post('/api/v1/auth/login', json={'username': 'admin', 'password': PASSWORD}))
     assert 'Max-Age=2592000' in response.headers['set-cookie']
-    client.headers['X-CSRF-Token'] = response.json()['csrf_token']
 
     def age(days: float) -> None:
         with SessionFactory.begin() as db:

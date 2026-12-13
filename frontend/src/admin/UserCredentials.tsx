@@ -15,6 +15,7 @@ export function UserCredentials({ user }: { user: User }) {
   const { api, reloadCatalog } = useAdmin();
   const session = useSession();
   const request = useRequest();
+  const phoneReset = useRequest();
   const [link, setLink] = useState<Recovery | null>(null);
   const [notice, setNotice] = useState('');
   return (
@@ -73,6 +74,30 @@ export function UserCredentials({ user }: { user: User }) {
         Générer un lien de réinitialisation
       </button>
       {link && <RecoveryLink key={link.reset_url} link={link} />}
+      <h4>Vérification par SMS</h4>
+      <p className="admin-hint">
+        {user.sms_enrolled
+          ? 'Chaque connexion est confirmée par un code envoyé au numéro vérifié du compte. Téléphone perdu ou changé : réinitialisez le numéro ; les sessions du compte sont fermées et la personne en ajoutera un nouveau à sa prochaine connexion.'
+          : 'Aucun numéro vérifié : la personne en ajoutera un à sa prochaine connexion, avant d’accéder à l’application.'}
+      </p>
+      <ErrorNotice message={phoneReset.error} />
+      {user.sms_enrolled && (
+        <button
+          className="admin-button"
+          disabled={phoneReset.pending}
+          onClick={() => {
+            if (!window.confirm(`Réinitialiser le numéro de ${user.first_name} ?`)) return;
+            void phoneReset.run(async (signal) => {
+              await api.request(`/users/${user.id}/phone`, 'DELETE', undefined, signal);
+              setNotice('Numéro réinitialisé : il sera demandé à la prochaine connexion.');
+              reloadCatalog();
+              if (user.id === session.account?.id) session.clear();
+            });
+          }}
+        >
+          Réinitialiser le numéro de vérification
+        </button>
+      )}
     </>
   );
 }

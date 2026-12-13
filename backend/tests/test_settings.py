@@ -21,8 +21,20 @@ def test_production_requires_https_and_secure_cookies() -> None:
         secret_key=SECRET,
         cookie_secure=True,
         frontend_url='https://club.example.org',
+        sms_api_key='sgw_test',
     )
     assert settings.environment == 'production'
+
+
+def test_production_requires_the_sms_gateway_key() -> None:
+    with pytest.raises(ValidationError, match='LSOC_SMS_API_KEY'):
+        Settings(
+            _env_file=None,
+            environment='production',
+            secret_key=SECRET,
+            cookie_secure=True,
+            frontend_url='https://club.example.org',
+        )
 
 
 def test_unknown_environment_is_rejected() -> None:

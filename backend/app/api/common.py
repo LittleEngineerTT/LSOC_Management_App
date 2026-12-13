@@ -53,12 +53,8 @@ def set_session_cookies(response: Response, raw: str, csrf: str) -> None:
         )
 
 
-def current_user(
-    request: Request,
-    response: Response,
-    db: DB,
-    cookie: Annotated[str | None, Depends(session_cookie)],
-) -> User:
+def open_session(request: Request, db: Session, cookie: str | None) -> tuple[LoginSession, User]:
+    """Session valide, code SMS saisi ou non ; vérifie le jeton CSRF des écritures."""
     record = db.get(LoginSession, digest(cookie)) if cookie else None
     if record is None or record.expires_at <= now():
         raise HTTPException(401, "Connexion requise")
@@ -69,6 +65,32 @@ def current_user(
         supplied = request.headers.get("X-CSRF-Token", "")
         if not supplied or digest(supplied) != record.csrf_hash:
             raise HTTPException(403, "Jeton CSRF invalide")
+    return record, user
+
+
+def pending_session(
+    request: Request, db: DB, cookie: Annotated[str | None, Depends(session_cookie)]
+) -> tuple[LoginSession, User]:
+    """Session dont le code SMS reste à saisir : seule la vérification lui est ouverte."""
+    record, user = open_session(request, db, cookie)
+    if record.verified:
+        raise HTTPException(409, "Connexion déjà vérifiée")
+    return record, user
+
+
+Pending = Annotated[tuple[LoginSession, User], Depends(pending_session)]
+
+
+def current_user(
+    request: Request,
+    response: Response,
+    db: DB,
+    cookie: Annotated[str | None, Depends(session_cookie)],
+) -> User:
+    record, user = open_session(request, db, cookie)
+    # Mot de passe correct mais code SMS non saisi : l’application reste fermée.
+    if not record.verified:
+        raise HTTPException(401, "Connexion requise")
     deadline = now() + session_lifetime()
     if (
         cookie

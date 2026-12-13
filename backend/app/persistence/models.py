@@ -29,7 +29,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.core.security import now
+from app.core.security import mask_phone, now
 
 
 def uid() -> str:
@@ -70,6 +70,17 @@ class User(Identity, Base):
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     # Photo d’un entraîneur sur le S3 (« photos/… ») ; nulle : pas de photo.
     photo_key: Mapped[str | None] = mapped_column(String(100))
+    # Numéro vérifié qui reçoit les codes de connexion (E.164) ; nul : à saisir à la prochaine
+    # connexion. Un même numéro peut servir à plusieurs comptes (parent d’un jeune joueur).
+    phone: Mapped[str | None] = mapped_column(String(20))
+
+    @property
+    def sms_enrolled(self) -> bool:
+        return self.phone is not None
+
+    @property
+    def phone_hint(self) -> str | None:
+        return mask_phone(self.phone) if self.phone else None
 
     @property
     def photo_url(self) -> str | None:
@@ -202,6 +213,25 @@ class LoginSession(Base):
     )
     csrf_hash: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Faux tant que le code SMS de cette connexion n’a pas été saisi : la session ne donne alors
+    # accès qu’à la vérification et à la déconnexion.
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+
+class SmsChallenge(Base):
+    """Code SMS en attente pour une session ; un seul à la fois, remplacé à chaque envoi."""
+
+    __tablename__ = "sms_challenges"
+    session_hash: Mapped[str] = mapped_column(
+        ForeignKey("sessions.hash", ondelete="CASCADE"), primary_key=True
+    )
+    # Numéro auquel le code est envoyé : celui du compte, ou celui en cours d’ajout.
+    phone: Mapped[str] = mapped_column(String(20))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sends: Mapped[int] = mapped_column(Integer, default=0)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class RateBucket(Base):

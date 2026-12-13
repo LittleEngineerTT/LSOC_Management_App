@@ -184,7 +184,7 @@ function PasswordField({
 }
 
 function AccountSecurity() {
-  const { csrfToken, clear } = useSession();
+  const { account, csrfToken, clear } = useSession();
   const api = useMemo(() => createAdminApi(csrfToken, clear), [csrfToken, clear]);
   const change = useRequest();
   const revoke = useRequest();
@@ -202,6 +202,8 @@ function AccountSecurity() {
       <h2 id="account-security">Sécurité du compte</h2>
       <p className="admin-hint">
         Gardez la main sur l’accès à votre compte : mot de passe et appareils connectés.
+        {account?.phone_hint &&
+          ` Chaque connexion est confirmée par un code envoyé par SMS au ${account.phone_hint} ; pour changer de numéro, adressez-vous à un administrateur du club.`}
       </p>
       {done && <Notice>{done}</Notice>}
       <div className="profile-security-grid">

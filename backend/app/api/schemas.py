@@ -100,6 +100,8 @@ class UserView(View):
     username: str | None
     # Photo d’entraîneur, lisible publiquement ; nulle sans photo.
     photo_url: str | None = None
+    # Numéro vérifié pour les codes de connexion ; faux : à saisir à la prochaine connexion.
+    sms_enrolled: bool = False
 
 
 class MeView(UserView):
@@ -108,11 +110,32 @@ class MeView(UserView):
     referent_email: bool
     admin_email: bool
     admin_email_topics: list[str] | None = None
+    # Numéro des codes de connexion, masqué sauf ses deux derniers chiffres.
+    phone_hint: str | None = None
+
+
+class SecondFactorView(View):
+    """Étape SMS d’une connexion : `verify`, un code est envoyé au numéro du compte ;
+    `enroll`, le compte n’a pas encore de numéro et doit en ajouter un."""
+
+    mode: Literal["verify", "enroll"]
+    # Numéro masqué auquel le dernier code a été envoyé ; nul tant qu’aucun ne l’a été.
+    phone_hint: str | None = None
 
 
 class LoginView(View):
     user: MeView
     csrf_token: str
+    # Présent tant que le code SMS n’a pas été saisi : la session ne donne pas encore accès.
+    second_factor: SecondFactorView | None = None
+
+
+class PhoneInput(Input):
+    phone: str = Field(min_length=6, max_length=30)
+
+
+class CodeInput(Input):
+    code: str = Field(pattern=r"^\d{6}$")
 
 
 class InvitationView(View):

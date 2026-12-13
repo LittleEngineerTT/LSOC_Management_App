@@ -25,6 +25,11 @@ def digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
+def mask_phone(phone: str) -> str:
+    """Numéro masqué : seuls ses deux derniers chiffres restent visibles."""
+    return "•• •• •• •• " + phone[-2:]
+
+
 def hash_password(value: str) -> str:
     return hasher.hash(value)
 

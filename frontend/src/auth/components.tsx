@@ -13,6 +13,7 @@ const paths = {
   back: 'M19 12H5m6-6-6 6 6 6',
   mail: 'M3 5h18v14H3z M3 5l9 7 9-7',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+  phone: 'M7 2h10v20H7z M11 18h2',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   check: 'M5 12l4 4L19 6',
   shield: 'M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M8 12l3 3 5-6',
@@ -148,15 +149,16 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
   hint?: string;
   password?: boolean;
+  icon?: keyof typeof paths;
 }
-export function Field({ label, error, hint, password = false, ...props }: FieldProps) {
+export function Field({ label, error, hint, password = false, icon, ...props }: FieldProps) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className={`input-wrap${error ? ' invalid' : ''}`}>
-        <Icon name={password ? 'lock' : 'mail'} />
+        <Icon name={icon ?? (password ? 'lock' : 'mail')} />
         <input
           {...props}
           id={id}

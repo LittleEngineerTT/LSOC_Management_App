@@ -18,11 +18,22 @@ export interface Account {
   admin_email_topics?: string[] | null;
   /** Photo d’entraîneur sur le stockage public ; nulle sans photo. */
   photo_url?: string | null;
+  /** Numéro des codes de connexion, masqué sauf ses deux derniers chiffres. */
+  phone_hint?: string | null;
+}
+
+/** Étape SMS d’une connexion : `verify`, un code part au numéro du compte ; `enroll`, le
+ * compte doit d’abord ajouter un numéro. `phone_hint` : numéro masqué du dernier code envoyé. */
+export interface SecondFactor {
+  mode: 'verify' | 'enroll';
+  phone_hint: string | null;
 }
 
 export interface LoginResult {
   user: Account;
   csrf_token: string;
+  /** Présent tant que le code SMS n’a pas été saisi : la session ne donne pas encore accès. */
+  second_factor?: SecondFactor | null;
 }
 interface Status {
   message: string;
@@ -126,15 +137,31 @@ function parseAccount(value: unknown): Account {
   return value as Account;
 }
 
+function parseLogin(value: LoginResult | undefined): LoginResult {
+  const user = parseAccount(value?.user);
+  if (!value || typeof value.csrf_token !== 'string' || !value.csrf_token)
+    throw new ApiError('La réponse du serveur est invalide. Réessayez.', 0);
+  const second = value.second_factor;
+  if (second && second.mode !== 'verify' && second.mode !== 'enroll')
+    throw new ApiError('La réponse du serveur est invalide. Réessayez.', 0);
+  return {
+    user,
+    csrf_token: value.csrf_token,
+    second_factor: second ? { mode: second.mode, phone_hint: second.phone_hint ?? null } : null,
+  };
+}
+
 export const authApi = {
   me: async (signal?: AbortSignal) => parseAccount(await request<unknown>('me', undefined, signal)),
   login: async (username: string, password: string, signal?: AbortSignal): Promise<LoginResult> => {
-    const value = await request<LoginResult>('login', { username, password }, signal);
-    const user = parseAccount(value?.user);
-    if (!value || typeof value.csrf_token !== 'string' || !value.csrf_token)
-      throw new ApiError('La réponse du serveur est invalide. Réessayez.', 0);
-    return { user, csrf_token: value.csrf_token };
+    return parseLogin(await request<LoginResult>('login', { username, password }, signal));
   },
+  enrollPhone: (phone: string, csrf: string, signal?: AbortSignal) =>
+    request<SecondFactor>('second-factor/phone', { phone }, signal, csrf),
+  resendCode: (csrf: string, signal?: AbortSignal) =>
+    request<SecondFactor>('second-factor/resend', {}, signal, csrf),
+  verifyCode: async (code: string, csrf: string, signal?: AbortSignal) =>
+    parseLogin(await request<LoginResult>('second-factor/verify', { code }, signal, csrf)),
   logout: (csrf: string, signal?: AbortSignal) => request<void>('logout', {}, signal, csrf),
   resetPassword: (token: string, password: string, signal?: AbortSignal) =>
     request<Status>('reset-password', { token, password }, signal),

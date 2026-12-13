@@ -4,6 +4,7 @@ import { authApi } from '../../api/auth';
 import { ErrorNotice, Field, Heading, Icon, SessionStatus, Submit } from '../components';
 import { useSession } from '../session';
 import { useRequest } from '../useRequest';
+import { SecondFactorStep } from './SecondFactorStep';
 import { validUsername } from '../validation';
 
 export function LoginPage() {
@@ -20,6 +21,7 @@ export function LoginPage() {
   if (session.state === 'error')
     return <SessionStatus error={session.error} retry={session.retry} />;
   if (session.account) return <Navigate to={next} replace />;
+  if (session.secondFactor) return <SecondFactorStep step={session.secondFactor} />;
   function submit(event: FormEvent) {
     event.preventDefault();
     const found = {

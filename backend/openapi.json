@@ -109,6 +109,128 @@
         }
       }
     },
+    "/api/v1/auth/second-factor/phone": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Enroll Phone",
+        "description": "Premier numéro du compte : un code lui est envoyé ; il est enregistré une fois saisi.",
+        "operationId": "enroll_phone_api_v1_auth_second_factor_phone_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/second-factor/resend": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Resend Code",
+        "operationId": "resend_code_api_v1_auth_second_factor_resend_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/second-factor/verify": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Verify Code",
+        "operationId": "verify_code_api_v1_auth_second_factor_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Code incorrect ou expiré"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "tags": [
@@ -201,6 +323,7 @@
           "Comptes"
         ],
         "summary": "Users",
+        "description": "Tous les comptes ; pour un coach, les membres de ses équipes seulement.",
         "operationId": "users_api_v1_users_get",
         "security": [
           {
@@ -529,6 +652,72 @@
         }
       }
     },
+    "/api/v1/assignments": {
+      "get": {
+        "tags": [
+          "Comptes"
+        ],
+        "summary": "Every Assignment",
+        "description": "Rattachements, pour filtrer les utilisateurs ; ceux de ses équipes pour un coach.",
+        "operationId": "every_assignment_api_v1_assignments_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssignmentView"
+                  },
+                  "title": "Response Every Assignment Api V1 Assignments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{user_id}/assignments": {
       "get": {
         "tags": [
@@ -636,12 +825,77 @@
       }
     },
     "/api/v1/users/{user_id}/assignments/{assignment_id}": {
+      "put": {
+        "tags": [
+          "Comptes"
+        ],
+        "summary": "Update Assignment",
+        "description": "Numéro de maillot et poste d’un joueur dans son équipe ; un numéro déjà pris : 409.",
+        "operationId": "update_assignment_api_v1_users__user_id__assignments__assignment_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerDetailsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Comptes"
         ],
         "summary": "Unassign",
-        "description": "Retire un rattachement ; renvoie le compte, dont l’identifiant temporaire peut changer.",
+        "description": "Retire un rattachement ; renvoie le compte, dont l’identifiant temporaire peut changer.\n\nUn coach détaché cesse d’être référent de l’équipe et de ses événements.",
         "operationId": "unassign_api_v1_users__user_id__assignments__assignment_id__delete",
         "security": [
           {
@@ -842,6 +1096,54 @@
         }
       }
     },
+    "/api/v1/users/{user_id}/phone": {
+      "delete": {
+        "tags": [
+          "Comptes"
+        ],
+        "summary": "Reset Second Factor",
+        "description": "Téléphone perdu ou changé : le numéro est oublié et les sessions du compte fermées ; à\nsa prochaine connexion, la personne en ajoute un nouveau, vérifié par SMS.",
+        "operationId": "reset_second_factor_api_v1_users__user_id__phone_delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/profiles/{user_id}": {
       "get": {
         "tags": [
@@ -1024,6 +1326,7 @@
           "Catalogue"
         ],
         "summary": "Delete Section",
+        "description": "Supprime la section, ses équipes et tout ce qui en dépend (app.services.catalog).",
         "operationId": "delete_section_api_v1_sections__identifier__delete",
         "security": [
           {
@@ -1044,6 +1347,54 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sections/{identifier}/deletion": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Section Deletion",
+        "description": "Ce que supprimerait la suppression de la section, à confirmer.",
+        "operationId": "section_deletion_api_v1_sections__identifier__deletion_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionView"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1193,6 +1544,7 @@
           "Catalogue"
         ],
         "summary": "Delete Team",
+        "description": "Supprime l’équipe et tout ce qui en dépend (app.services.catalog).",
         "operationId": "delete_team_api_v1_teams__identifier__delete",
         "security": [
           {
@@ -1213,6 +1565,54 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{identifier}/deletion": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Team Deletion",
+        "description": "Ce que supprimerait la suppression de l’équipe, à confirmer.",
+        "operationId": "team_deletion_api_v1_teams__identifier__deletion_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionView"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1453,12 +1853,183 @@
         }
       }
     },
+    "/api/v1/positions": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Positions",
+        "operationId": "positions_api_v1_positions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SectionView"
+                  },
+                  "type": "array",
+                  "title": "Response Positions Api V1 Positions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Create Position",
+        "operationId": "create_position_api_v1_positions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/positions/{identifier}": {
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Update Position",
+        "operationId": "update_position_api_v1_positions__identifier__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Delete Position",
+        "description": "Supprime un poste ; les joueurs qui l’occupaient n’ont plus de poste.",
+        "operationId": "delete_position_api_v1_positions__identifier__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events": {
       "get": {
         "tags": [
           "Planning"
         ],
         "summary": "Events",
+        "description": "Événements de la période ; `away` : seulement ceux à l’extérieur, hors des gymnases du\nclub (un match à domicile au gymnase non associé n’en fait pas partie).",
         "operationId": "events_api_v1_events_get",
         "security": [
           {
@@ -1559,6 +2130,16 @@
             }
           },
           {
+            "name": "away",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Away"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -1652,6 +2233,207 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/slot-search": {
+      "post": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Slot Search",
+        "description": "Recherche de créneau : jours de la période où l’événement décrit tient sans conflit dans\nun des gymnases choisis. Lecture seule, réservée aux administrateurs.",
+        "operationId": "slot_search_api_v1_slot_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlotSearchInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SlotView"
+                  },
+                  "type": "array",
+                  "title": "Response Slot Search Api V1 Slot Search Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/event-conflicts": {
+      "get": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Conflicts",
+        "description": "Événements à venir en conflit de capacité ou erronés, pour l’administration ; les\nconflits ignorés n’y figurent qu’avec `include_ignored`.",
+        "operationId": "conflicts_api_v1_event_conflicts_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "include_ignored",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Ignored"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventConflictView"
+                  },
+                  "title": "Response Conflicts Api V1 Event Conflicts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/event-conflicts/{event_id}/ignore": {
+      "post": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Ignore Conflict",
+        "description": "Ignore le conflit tel que l’administrateur l’a vu : s’il a changé depuis, le refus\nl’invite à le relire avant de l’ignorer.",
+        "operationId": "ignore_conflict_api_v1_event_conflicts__event_id__ignore_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IgnoreInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventConflictView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Restore Conflict",
+        "description": "Le conflit réapparaît dans la liste.",
+        "operationId": "restore_conflict_api_v1_event_conflicts__event_id__ignore_delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -1772,7 +2554,7 @@
           "Planning"
         ],
         "summary": "Remove",
-        "description": "Supprime un événement, ou celui-ci et les suivants de sa série.",
+        "description": "Supprime un événement, ou celui-ci et les suivants de sa série.\n\nRéservé aux administrateurs et aux coachs référents de chaque événement supprimé.",
         "operationId": "remove_api_v1_events__event_id__delete",
         "security": [
           {
@@ -1827,6 +2609,7 @@
           "Planning"
         ],
         "summary": "History",
+        "description": "Historique d’un événement, réservé aux administrateurs et à ses référents.",
         "operationId": "history_api_v1_events__event_id__history_get",
         "security": [
           {
@@ -2207,6 +2990,119 @@
         ]
       }
     },
+    "/api/v1/events/{event_id}/cancellation": {
+      "post": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Cancel",
+        "description": "Annule l’événement (référent, administrateur) ; le motif s’affiche dans sa fiche.",
+        "operationId": "cancel_api_v1_events__event_id__cancellation_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Reopen",
+        "description": "Rétablit un événement annulé.",
+        "operationId": "reopen_api_v1_events__event_id__cancellation_delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "base_version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Base Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/series/{series_id}": {
       "patch": {
         "tags": [
@@ -2553,6 +3449,57 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/event-requests/conflicts": {
+      "post": {
+        "tags": [
+          "Planning"
+        ],
+        "summary": "Proposal Conflicts",
+        "description": "Occurrences de la demande qui dépasseraient la capacité du gymnase, sans rien créer : le\ndemandeur en est averti et peut envoyer sa demande quand même.",
+        "operationId": "proposal_conflicts_api_v1_event_requests_conflicts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoachEventRequestInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OccurrenceConflict"
+                  },
+                  "type": "array",
+                  "title": "Response Proposal Conflicts Api V1 Event Requests Conflicts Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/v1/event-requests": {
@@ -2903,6 +3850,7 @@
           "Inscriptions"
         ],
         "summary": "Register",
+        "description": "Demande d’inscription, à valider par un administrateur ou le référent.",
         "operationId": "register_api_v1_events__event_id__registration_post",
         "security": [
           {
@@ -2920,6 +3868,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationInput"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -2948,6 +3906,7 @@
           "Inscriptions"
         ],
         "summary": "Unregister",
+        "description": "Retire sa demande ou son inscription.",
         "operationId": "unregister_api_v1_events__event_id__registration_delete",
         "security": [
           {
@@ -2968,6 +3927,72 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{event_id}/registrations/{user_id}/decision": {
+      "post": {
+        "tags": [
+          "Inscriptions"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_api_v1_events__event_id__registrations__user_id__decision_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrationDecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationView"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -3031,6 +4056,215 @@
         }
       }
     },
+    "/api/v1/requests": {
+      "get": {
+        "tags": [
+          "Demandes"
+        ],
+        "summary": "Requests",
+        "description": "Toutes les demandes pour un administrateur ; les siennes pour les autres comptes.",
+        "operationId": "requests_api_v1_requests_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "accepted",
+                "rejected",
+                "withdrawn",
+                ""
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RequestView"
+                  },
+                  "title": "Response Requests Api V1 Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Demandes"
+        ],
+        "summary": "Create",
+        "description": "Demande de pièces à obtenir d’un joueur, ou demande libre, depuis un événement ou non.",
+        "operationId": "create_api_v1_requests_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{request_id}/decision": {
+      "post": {
+        "tags": [
+          "Demandes"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_api_v1_requests__request_id__decision_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestDecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/requests/{request_id}/withdraw": {
+      "post": {
+        "tags": [
+          "Demandes"
+        ],
+        "summary": "Withdraw",
+        "operationId": "withdraw_api_v1_requests__request_id__withdraw_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/licenses/me": {
       "get": {
         "tags": [
@@ -3063,7 +4297,7 @@
           "Licences"
         ],
         "summary": "Licenses",
-        "description": "Licences joueur ou coach des comptes actifs, par section, équipe ou manquantes.\n\nUne licence manque pour un joueur (resp. coach) rattaché à une équipe du périmètre dont\nla licence du même type n’est pas active. La liste coach ne montre que les comptes\nconcernés : rôle coach ou rattachement coach.",
+        "description": "Licences joueur ou coach des comptes actifs, par section, équipe ou manquantes.\n\nUne licence manque pour un joueur (resp. coach) rattaché à une équipe du périmètre dont\nla licence du même type n’est pas active. La liste coach ne montre que les comptes\nconcernés : rôle coach ou rattachement coach. Un coach ne voit que ses équipes.",
         "operationId": "licenses_api_v1_licenses_get",
         "security": [
           {
@@ -3196,6 +4430,818 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/licenses/{user_id}/file": {
+      "put": {
+        "tags": [
+          "Licences"
+        ],
+        "summary": "Upload File",
+        "description": "Dépose le PDF de la licence joueur, ou coach (`kind=coach`), et remplace le précédent.",
+        "operationId": "upload_file_api_v1_licenses__user_id__file_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "coach"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Licences"
+        ],
+        "summary": "Delete File",
+        "description": "Supprime le PDF de la licence joueur, ou coach (`kind=coach`).",
+        "operationId": "delete_file_api_v1_licenses__user_id__file_delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "player",
+                "coach"
+              ],
+              "type": "string",
+              "default": "player",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/photo": {
+      "put": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Upload Own",
+        "description": "Photo de l’entraîneur connecté, présentée dans les dirigeants de « Notre club ».",
+        "operationId": "upload_own_api_v1_me_photo_put",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Delete Own",
+        "operationId": "delete_own_api_v1_me_photo_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/photo": {
+      "put": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Upload For",
+        "description": "Photo d’un entraîneur, déposée par un administrateur (à la création du compte…).",
+        "operationId": "upload_for_api_v1_users__user_id__photo_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Delete For",
+        "operationId": "delete_for_api_v1_users__user_id__photo_delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/photos/{name}": {
+      "get": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Read",
+        "description": "Photo d’un entraîneur, publique : son nom aléatoire ne se devine pas. Chaque dépôt prend\nun nouveau nom, d’où le cache permanent.",
+        "operationId": "read_api_v1_photos__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/live": {
+      "get": {
+        "tags": [
+          "Temps réel"
+        ],
+        "summary": "Live",
+        "description": "Flux `text/event-stream` : `unread` quand les pastilles du compte changent, `session`\nquand la session a pris fin, et des commentaires de maintien.",
+        "operationId": "live_api_v1_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/dossiers": {
+      "get": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Dossiers",
+        "description": "Dossiers des joueurs du périmètre : tout le club pour un administrateur.",
+        "operationId": "dossiers_api_v1_dossiers_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "closed",
+                "all"
+              ],
+              "type": "string",
+              "default": "open",
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DossierView"
+                  },
+                  "title": "Response Dossiers Api V1 Dossiers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Open Dossier",
+        "description": "Demande des pièces ou un paiement à un joueur ; chaque étape est facultative.\n\nRéservé aux administrateurs : un coach passe par une demande (POST /requests).",
+        "operationId": "open_dossier_api_v1_dossiers_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DossierInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dossiers/me": {
+      "get": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Mine",
+        "description": "Dossier ouvert du joueur ; sans dossier, l’application Demandes lui reste fermée.",
+        "operationId": "mine_api_v1_dossiers_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DossierView"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Mine Api V1 Dossiers Me Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/dossiers/{dossier_id}/documents/{document_id}/file": {
+      "put": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Upload",
+        "description": "Dépôt d’une pièce par le joueur ; elle est chiffrée avant d’entrer dans le stockage.",
+        "operationId": "upload_api_v1_dossiers__dossier_id__documents__document_id__file_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dossier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dossier Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Download",
+        "description": "Pièce déchiffrée, pour un administrateur ou le joueur lui-même ; jamais pour un coach.",
+        "operationId": "download_api_v1_dossiers__dossier_id__documents__document_id__file_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dossier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dossier Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dossiers/{dossier_id}/documents/{document_id}/decision": {
+      "post": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_api_v1_dossiers__dossier_id__documents__document_id__decision_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dossier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dossier Id"
+            }
+          },
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentDecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dossiers/{dossier_id}/payment": {
+      "post": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Validate Payment",
+        "description": "Le paiement se règle hors de la plateforme ; l’administrateur en valide la réception.",
+        "operationId": "validate_payment_api_v1_dossiers__dossier_id__payment_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dossier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dossier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dossiers/{dossier_id}/close": {
+      "post": {
+        "tags": [
+          "Dossiers d’inscription"
+        ],
+        "summary": "Close",
+        "description": "Clôt le dossier et efface ses fichiers ; seul l’état des pièces est conservé.",
+        "operationId": "close_api_v1_dossiers__dossier_id__close_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dossier_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Dossier Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierView"
                 }
               }
             }
@@ -3752,6 +5798,7 @@
           "Messagerie et suivis"
         ],
         "summary": "Hide Thread",
+        "description": "Supprime la conversation de la messagerie du compte, sans l’effacer pour les autres.\n\nElle réapparaît si un nouveau message y est écrit.",
         "operationId": "hide_thread_api_v1_questions__thread_id__delete",
         "security": [
           {
@@ -3783,8 +5830,7 @@
               }
             }
           }
-        },
-        "description": "Supprime la conversation de la messagerie du compte, sans l’effacer pour les autres.\n\nElle réapparaît si un nouveau message y est écrit."
+        }
       }
     },
     "/api/v1/questions/read": {
@@ -3812,6 +5858,7 @@
           "Messagerie et suivis"
         ],
         "summary": "Notifications",
+        "description": "Notifications du compte, des plus récentes aux plus anciennes ; `unread_first` place\nd’abord les non lues, pour le panneau du bandeau qui n’en montre que les dernières.",
         "operationId": "notifications_api_v1_notifications_get",
         "security": [
           {
@@ -3827,6 +5874,16 @@
               "type": "boolean",
               "default": false,
               "title": "Unread Only"
+            }
+          },
+          {
+            "name": "unread_first",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unread First"
             }
           },
           {
@@ -3888,6 +5945,52 @@
         ],
         "summary": "Mark Read",
         "operationId": "mark_read_api_v1_notifications__notification_id__read_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Messagerie et suivis"
+        ],
+        "summary": "Mark Unread",
+        "description": "Repasse une notification lue en non lue : elle revient en tête du panneau.",
+        "operationId": "mark_unread_api_v1_notifications__notification_id__read_delete",
         "security": [
           {
             "APIKeyCookie": []
@@ -4108,6 +6211,104 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/ffvb/results": {
+      "get": {
+        "tags": [
+          "FFVB"
+        ],
+        "summary": "Results",
+        "description": "Résultats récents de chaque source FFVB, du plus récent au plus ancien.",
+        "operationId": "results_api_v1_ffvb_results_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceResultsView"
+                  },
+                  "title": "Response Results Api V1 Ffvb Results Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ffvb/standings": {
+      "get": {
+        "tags": [
+          "FFVB"
+        ],
+        "summary": "Standings",
+        "description": "Classement de la poule et matchs de chaque équipe dotée d’une source FFVB.",
+        "operationId": "standings_api_v1_ffvb_standings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceStandingsView"
+                  },
+                  "type": "array",
+                  "title": "Response Standings Api V1 Ffvb Standings Get"
                 }
               }
             }
@@ -4857,6 +7058,715 @@
           }
         ]
       }
+    },
+    "/api/v1/public/events": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Events",
+        "operationId": "events_api_v1_public_events_get",
+        "parameters": [
+          {
+            "name": "starts_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Starts At"
+            }
+          },
+          {
+            "name": "ends_at",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ends At"
+            }
+          },
+          {
+            "name": "include_cancelled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Cancelled"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicEventView"
+                  },
+                  "title": "Response Events Api V1 Public Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/events/{event_id}": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_api_v1_public_events__event_id__get",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEventView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/sections": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Sections",
+        "operationId": "sections_api_v1_public_sections_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SectionView"
+                  },
+                  "type": "array",
+                  "title": "Response Sections Api V1 Public Sections Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/teams": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Teams",
+        "operationId": "teams_api_v1_public_teams_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicTeamView"
+                  },
+                  "type": "array",
+                  "title": "Response Teams Api V1 Public Teams Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/gymnasiums": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Gyms",
+        "description": "Noms des gymnasiums seulement, pour situer les matchs ; la capacité reste interne.",
+        "operationId": "gyms_api_v1_public_gymnasiums_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SectionView"
+                  },
+                  "type": "array",
+                  "title": "Response Gyms Api V1 Public Gymnasiums Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/staff": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Staff",
+        "description": "Bureau puis entraîneurs, par prénom et photo d’entraîneur, avec les équipes qu’ils\nentraînent : ni identifiant (numéro de licence) ni nom.",
+        "operationId": "staff_api_v1_public_staff_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StaffView"
+                  },
+                  "type": "array",
+                  "title": "Response Staff Api V1 Public Staff Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ffvb/results": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Results",
+        "description": "Résultats récents des sources FFVB, publiés par la fédération.",
+        "operationId": "results_api_v1_public_ffvb_results_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SourceResultsView"
+                  },
+                  "title": "Response Results Api V1 Public Ffvb Results Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ffvb/standings": {
+      "get": {
+        "tags": [
+          "Invités"
+        ],
+        "summary": "Standings",
+        "description": "Classement de la poule et matchs de chaque équipe du club, publiés par la fédération.",
+        "operationId": "standings_api_v1_public_ffvb_standings_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceStandingsView"
+                  },
+                  "type": "array",
+                  "title": "Response Standings Api V1 Public Ffvb Standings Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "Comptes"
+        ],
+        "summary": "Export",
+        "description": "Toutes les données rattachées au compte, dans un format réutilisable (JSON).",
+        "operationId": "export_api_v1_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Export Api V1 Me Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/delete": {
+      "post": {
+        "tags": [
+          "Comptes"
+        ],
+        "summary": "Erase",
+        "description": "Effacement immédiat du compte, confirmé par le mot de passe.",
+        "operationId": "erase_api_v1_me_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErasureInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/password": {
+      "post": {
+        "tags": [
+          "Comptes"
+        ],
+        "summary": "Change Password",
+        "description": "Nouveau mot de passe, confirmé par l’actuel ; les autres sessions sont fermées.",
+        "operationId": "change_password_api_v1_me_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/sessions/revoke": {
+      "post": {
+        "tags": [
+          "Comptes"
+        ],
+        "summary": "Revoke Other Sessions",
+        "description": "Déconnecte tous les autres appareils ; la session courante reste ouverte.",
+        "operationId": "revoke_other_sessions_api_v1_me_sessions_revoke_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/contact": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Create",
+        "description": "Enregistre la demande et prévient les administrateurs. La réponse ne renvoie rien de la\ndemande : le formulaire est public.",
+        "operationId": "create_api_v1_contact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact-requests": {
+      "get": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Listing",
+        "description": "Demandes de contact, les plus récentes d’abord ; `status=open` pour les non résolues.",
+        "operationId": "listing_api_v1_contact_requests_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "resolved",
+                ""
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContactRequestView"
+                  },
+                  "title": "Response Listing Api V1 Contact Requests Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact-requests/{request_id}/take": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Take Charge",
+        "description": "L’administrateur prend la demande en charge, à la place d’un éventuel collègue.",
+        "operationId": "take_charge_api_v1_contact_requests__request_id__take_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRequestView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact-requests/{request_id}/resolve": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Resolve",
+        "description": "Marque la demande comme résolue ; sans prise en charge, l’administrateur en devient le\nresponsable.",
+        "operationId": "resolve_api_v1_contact_requests__request_id__resolve_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRequestView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact-requests/{request_id}/reopen": {
+      "post": {
+        "tags": [
+          "Contact"
+        ],
+        "summary": "Reopen",
+        "description": "Rouvre une demande résolue par erreur ; sa prise en charge est conservée.",
+        "operationId": "reopen_api_v1_contact_requests__request_id__reopen_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRequestView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4894,6 +7804,30 @@
       },
       "AssignmentInput": {
         "properties": {
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          },
           "team_id": {
             "type": "string",
             "title": "Team Id"
@@ -4932,6 +7866,28 @@
           "kind": {
             "type": "string",
             "title": "Kind"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
           }
         },
         "type": "object",
@@ -4939,7 +7895,9 @@
           "id",
           "user_id",
           "team_id",
-          "kind"
+          "kind",
+          "number",
+          "position_id"
         ],
         "title": "AssignmentView"
       },
@@ -5023,6 +7981,33 @@
         ],
         "title": "BlockView"
       },
+      "CancelInput": {
+        "properties": {
+          "base_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Base Version"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "capacity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "base_version"
+        ],
+        "title": "CancelInput"
+      },
       "CapacitySegment": {
         "properties": {
           "starts_at": {
@@ -5103,6 +8088,12 @@
             "type": "boolean",
             "title": "Acknowledge Ffvb",
             "default": false
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -5146,6 +8137,10 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Changes"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
           },
           "status": {
             "type": "string",
@@ -5203,6 +8198,7 @@
           "actor_name",
           "base_version",
           "changes",
+          "description",
           "status",
           "decision",
           "decided_by",
@@ -5227,6 +8223,14 @@
           "team_id": {
             "type": "string",
             "title": "Team Id"
+          },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Team Ids"
           },
           "title": {
             "type": "string",
@@ -5363,6 +8367,13 @@
             ],
             "title": "Team Id"
           },
+          "unavailability": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unavailability"
+          },
           "actor_id": {
             "anyOf": [
               {
@@ -5451,6 +8462,21 @@
           "event_id"
         ],
         "title": "CoachEventRequestView"
+      },
+      "CodeInput": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$",
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "CodeInput"
       },
       "ConflictView": {
         "properties": {
@@ -5559,6 +8585,173 @@
         ],
         "title": "ConflictView"
       },
+      "ContactInput": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "pattern": "^\\+?[0-9 .()-]{6,30}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Team Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "team_ids"
+        ],
+        "title": "ContactInput",
+        "description": "Demande de contact : un moyen de réponse au moins, la question et les équipes visées."
+      },
+      "ContactRequestView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Team Ids"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status"
+          },
+          "handler_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handler Id"
+          },
+          "handler_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handler Name"
+          },
+          "handled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "phone",
+          "message",
+          "team_ids",
+          "status",
+          "handler_id",
+          "handler_name",
+          "handled_at",
+          "resolved_at",
+          "created_at"
+        ],
+        "title": "ContactRequestView"
+      },
       "DecisionInput": {
         "properties": {
           "accept": {
@@ -5588,6 +8781,267 @@
           "accept"
         ],
         "title": "DecisionInput"
+      },
+      "DeletionView": {
+        "properties": {
+          "teams": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Teams"
+          },
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "matches": {
+            "type": "integer",
+            "title": "Matches"
+          },
+          "sources": {
+            "type": "integer",
+            "title": "Sources"
+          },
+          "detached": {
+            "type": "integer",
+            "title": "Detached"
+          },
+          "assignments": {
+            "type": "integer",
+            "title": "Assignments"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "teams",
+          "events",
+          "matches",
+          "sources",
+          "detached",
+          "assignments",
+          "requests"
+        ],
+        "title": "DeletionView",
+        "description": "Ce que supprime la suppression d’une section ou d’une équipe."
+      },
+      "DocumentDecisionInput": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "DocumentDecisionInput"
+      },
+      "DossierDocumentView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medical_certificate",
+              "identity",
+              "reduction_proof",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "submitted",
+              "validated",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "has_file": {
+            "type": "boolean",
+            "title": "Has File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "status",
+          "file_name",
+          "uploaded_at",
+          "decision",
+          "has_file"
+        ],
+        "title": "DossierDocumentView"
+      },
+      "DossierInput": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/RequestedDocument"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Documents"
+          },
+          "payment": {
+            "type": "boolean",
+            "title": "Payment",
+            "default": false
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "DossierInput",
+        "description": "Pièces ou paiement demandés à un joueur : ouvre son dossier, ou complète celui en cours."
+      },
+      "DossierView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "opened_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened By"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "payment_requested": {
+            "type": "boolean",
+            "title": "Payment Requested"
+          },
+          "payment_validated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Validated At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DossierDocumentView"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "first_name",
+          "opened_by",
+          "note",
+          "payment_requested",
+          "payment_validated_at",
+          "created_at",
+          "closed_at",
+          "documents"
+        ],
+        "title": "DossierView"
       },
       "EmailJobView": {
         "properties": {
@@ -5631,6 +9085,86 @@
         ],
         "title": "EmailJobView"
       },
+      "ErasureInput": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "ErasureInput"
+      },
+      "EventConflictView": {
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/EventView"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/EventProblem"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "divergences": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictView"
+            },
+            "type": "array",
+            "title": "Divergences"
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature"
+          },
+          "ignored": {
+            "type": "boolean",
+            "title": "Ignored",
+            "default": false
+          },
+          "ignorer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ignorer Name"
+          },
+          "ignored_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ignored At"
+          },
+          "group_id": {
+            "type": "string",
+            "title": "Group Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "problems",
+          "signature"
+        ],
+        "title": "EventConflictView"
+      },
       "EventInput": {
         "properties": {
           "starts_at": {
@@ -5670,8 +9204,14 @@
               "type": "string"
             },
             "type": "array",
-            "minItems": 1,
             "title": "Section Ids"
+          },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Team Ids"
           },
           "gymnasium_id": {
             "anyOf": [
@@ -5696,9 +9236,14 @@
             "minimum": 0.0,
             "title": "Courts"
           },
-          "referent_id": {
-            "type": "string",
-            "title": "Referent Id"
+          "referent_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Referent Ids"
           },
           "direct_edit": {
             "type": "boolean",
@@ -5731,6 +9276,14 @@
               }
             ],
             "title": "Registration Limit"
+          },
+          "registration_quotas": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationQuota"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Registration Quotas"
           }
         },
         "additionalProperties": false,
@@ -5739,9 +9292,8 @@
           "starts_at",
           "ends_at",
           "title",
-          "section_ids",
           "courts",
-          "referent_id"
+          "referent_ids"
         ],
         "title": "EventInput"
       },
@@ -5778,14 +9330,27 @@
                 "items": {
                   "type": "string"
                 },
-                "type": "array",
-                "minItems": 1
+                "type": "array"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Section Ids"
+          },
+          "team_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Ids"
           },
           "gymnasium_id": {
             "anyOf": [
@@ -5847,16 +9412,21 @@
             ],
             "title": "Courts"
           },
-          "referent_id": {
+          "referent_ids": {
             "anyOf": [
               {
-                "type": "string"
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10,
+                "minItems": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Referent Id"
+            "title": "Referent Ids"
           },
           "direct_edit": {
             "anyOf": [
@@ -5885,7 +9455,7 @@
               {
                 "type": "integer",
                 "maximum": 100.0,
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -5971,11 +9541,56 @@
               }
             ],
             "title": "Registration Limit"
+          },
+          "registration_quotas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RegistrationQuota"
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registration Quotas"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "EventPatch"
+      },
+      "EventProblem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "capacity_exceeded",
+              "missing_gymnasium",
+              "no_referent",
+              "ffvb_divergence",
+              "ffvb_missing",
+              "ffvb_disabled",
+              "ffvb_suspended",
+              "time_unknown",
+              "unavailability_conflict"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "EventProblem",
+        "description": "Anomalie d’un événement à venir, à traiter par un administrateur."
       },
       "EventView": {
         "properties": {
@@ -6031,16 +9646,12 @@
             "type": "integer",
             "title": "Courts"
           },
-          "referent_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Referent Id"
+          "referent_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Referent Ids"
           },
           "direct_edit": {
             "type": "boolean",
@@ -6049,6 +9660,26 @@
           "cancelled": {
             "type": "boolean",
             "title": "Cancelled"
+          },
+          "cancel_reason": {
+            "type": "string",
+            "title": "Cancel Reason",
+            "default": ""
+          },
+          "cancel_note": {
+            "type": "string",
+            "title": "Cancel Note",
+            "default": ""
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict",
+            "default": false
+          },
+          "conflict_note": {
+            "type": "string",
+            "title": "Conflict Note",
+            "default": ""
           },
           "version": {
             "type": "integer",
@@ -6104,6 +9735,11 @@
             "type": "boolean",
             "title": "Occupancy Unknown"
           },
+          "time_unknown": {
+            "type": "boolean",
+            "title": "Time Unknown",
+            "default": false
+          },
           "match_courts": {
             "type": "integer",
             "title": "Match Courts"
@@ -6133,9 +9769,23 @@
             ],
             "title": "Registration Limit"
           },
+          "registration_quotas": {
+            "items": {
+              "$ref": "#/components/schemas/RegistrationQuotaView"
+            },
+            "type": "array",
+            "title": "Registration Quotas"
+          },
           "registration_count": {
             "type": "integer",
             "title": "Registration Count"
+          },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Team Ids"
           }
         },
         "type": "object",
@@ -6150,7 +9800,7 @@
           "starts_at",
           "ends_at",
           "courts",
-          "referent_id",
+          "referent_ids",
           "direct_edit",
           "cancelled",
           "version",
@@ -6203,6 +9853,58 @@
           "club_code"
         ],
         "title": "FFVBClubView"
+      },
+      "FFVBResultView": {
+        "properties": {
+          "match_code": {
+            "type": "string",
+            "title": "Match Code"
+          },
+          "kickoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Kickoff At"
+          },
+          "home_team": {
+            "type": "string",
+            "title": "Home Team"
+          },
+          "away_team": {
+            "type": "string",
+            "title": "Away Team"
+          },
+          "home_sets": {
+            "type": "integer",
+            "title": "Home Sets"
+          },
+          "away_sets": {
+            "type": "integer",
+            "title": "Away Sets"
+          },
+          "set_scores": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Set Scores"
+          },
+          "points": {
+            "type": "string",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_code",
+          "kickoff_at",
+          "home_team",
+          "away_team",
+          "home_sets",
+          "away_sets",
+          "set_scores",
+          "points"
+        ],
+        "title": "FFVBResultView"
       },
       "FFVBSourceInput": {
         "properties": {
@@ -6281,7 +9983,7 @@
               {
                 "type": "integer",
                 "maximum": 100.0,
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -6420,6 +10122,18 @@
             ],
             "title": "Last Success At"
           },
+          "results_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results Checked At"
+          },
           "last_error": {
             "anyOf": [
               {
@@ -6555,6 +10269,23 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "IgnoreInput": {
+        "properties": {
+          "signature": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Signature"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "signature"
+        ],
+        "title": "IgnoreInput",
+        "description": "Signature du conflit tel que l’administrateur l’a vu."
+      },
       "InvitationView": {
         "properties": {
           "user": {
@@ -6609,6 +10340,19 @@
             ],
             "title": "Status"
           },
+          "coach_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[A-Za-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coach Number"
+          },
           "coach_status": {
             "anyOf": [
               {
@@ -6629,7 +10373,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "LicenseInput",
-        "description": "Numéro commun aux deux licences ; un statut absent reste inchangé."
+        "description": "Numéros et statuts des licences joueur et coach ; un champ absent reste inchangé."
       },
       "LicenseTeamView": {
         "properties": {
@@ -6691,6 +10435,17 @@
             ],
             "title": "Status"
           },
+          "coach_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coach Number"
+          },
           "coach_status": {
             "type": "string",
             "enum": [
@@ -6734,6 +10489,52 @@
           "missing": {
             "type": "boolean",
             "title": "Missing"
+          },
+          "file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Url"
+          },
+          "file_uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Uploaded At"
+          },
+          "coach_file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coach File Url"
+          },
+          "coach_file_uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coach File Uploaded At"
           }
         },
         "type": "object",
@@ -6785,6 +10586,16 @@
           "csrf_token": {
             "type": "string",
             "title": "Csrf Token"
+          },
+          "second_factor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SecondFactorView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6857,7 +10668,7 @@
           "courts": {
             "type": "integer",
             "maximum": 100.0,
-            "exclusiveMinimum": 0.0,
+            "minimum": 0.0,
             "title": "Courts",
             "default": 3
           }
@@ -6865,6 +10676,37 @@
         "additionalProperties": false,
         "type": "object",
         "title": "MatchDefaults"
+      },
+      "MatchScoreView": {
+        "properties": {
+          "home_sets": {
+            "type": "integer",
+            "title": "Home Sets"
+          },
+          "away_sets": {
+            "type": "integer",
+            "title": "Away Sets"
+          },
+          "set_scores": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Set Scores"
+          },
+          "points": {
+            "type": "string",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "home_sets",
+          "away_sets",
+          "set_scores",
+          "points"
+        ],
+        "title": "MatchScoreView"
       },
       "MatchView": {
         "properties": {
@@ -6987,6 +10829,17 @@
             "type": "string",
             "title": "Category"
           },
+          "sex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sex"
+          },
           "roles": {
             "items": {
               "type": "string"
@@ -7013,6 +10866,22 @@
             ],
             "title": "Username"
           },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "sms_enrolled": {
+            "type": "boolean",
+            "title": "Sms Enrolled",
+            "default": false
+          },
           "email": {
             "anyOf": [
               {
@@ -7035,6 +10904,31 @@
           "admin_email": {
             "type": "boolean",
             "title": "Admin Email"
+          },
+          "admin_email_topics": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Email Topics"
+          },
+          "phone_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Hint"
           }
         },
         "type": "object",
@@ -7238,6 +11132,32 @@
         ],
         "title": "NotificationView"
       },
+      "OccurrenceConflict": {
+        "properties": {
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_at",
+          "ends_at",
+          "missing"
+        ],
+        "title": "OccurrenceConflict",
+        "description": "Occurrence d’une demande qui dépasserait la capacité du gymnase : terrains manquants."
+      },
       "ParticipantView": {
         "properties": {
           "user_id": {
@@ -7252,15 +11172,87 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "quota_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Id"
+          },
+          "team_position_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Team Position Ids"
+          },
+          "position_warning": {
+            "type": "boolean",
+            "title": "Position Warning",
+            "default": false
           }
         },
         "type": "object",
         "required": [
           "user_id",
           "first_name",
-          "created_at"
+          "created_at",
+          "status",
+          "position_id",
+          "message"
         ],
         "title": "ParticipantView"
+      },
+      "PasswordChangeInput": {
+        "properties": {
+          "current_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Current Password"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "New Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "PasswordChangeInput"
       },
       "PasswordResetView": {
         "properties": {
@@ -7285,6 +11277,54 @@
           "expires_at"
         ],
         "title": "PasswordResetView"
+      },
+      "PhoneInput": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 6,
+            "title": "Phone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phone"
+        ],
+        "title": "PhoneInput"
+      },
+      "PlayerDetailsInput": {
+        "properties": {
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlayerDetailsInput",
+        "description": "Numéro de maillot et poste, réservés aux rattachements joueur."
       },
       "Preferences": {
         "properties": {
@@ -7314,11 +11354,149 @@
             "type": "boolean",
             "title": "Admin Email",
             "default": true
+          },
+          "admin_email_topics": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "contact_request",
+                    "change_request",
+                    "event_request",
+                    "registration_request",
+                    "staff_request",
+                    "question",
+                    "dossier",
+                    "event_cancelled",
+                    "event_conflict",
+                    "capacity",
+                    "event_changed",
+                    "event_deleted",
+                    "ffvb",
+                    "referent_missing",
+                    "duplicate_user"
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Email Topics"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "Preferences"
+      },
+      "PublicEventView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "section_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Section Ids"
+          },
+          "gymnasium_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gymnasium Id"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ends At"
+          },
+          "cancelled": {
+            "type": "boolean",
+            "title": "Cancelled"
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict",
+            "default": false
+          },
+          "ffvb_match_id": {
+            "type": "string",
+            "title": "Ffvb Match Id"
+          },
+          "kickoff_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kickoff At"
+          },
+          "occupancy_unknown": {
+            "type": "boolean",
+            "title": "Occupancy Unknown",
+            "default": false
+          },
+          "time_unknown": {
+            "type": "boolean",
+            "title": "Time Unknown",
+            "default": false
+          },
+          "team_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Team Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "section_ids",
+          "gymnasium_id",
+          "location",
+          "starts_at",
+          "ends_at",
+          "cancelled",
+          "ffvb_match_id",
+          "kickoff_at",
+          "team_ids"
+        ],
+        "title": "PublicEventView",
+        "description": "Match FFVB visible sans compte : ni référent, ni inscriptions, ni description."
       },
       "PublicProfileView": {
         "properties": {
@@ -7342,6 +11520,185 @@
           "category"
         ],
         "title": "PublicProfileView"
+      },
+      "PublicTeamView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "section_id": {
+            "type": "string",
+            "title": "Section Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "section_id"
+        ],
+        "title": "PublicTeamView",
+        "description": "Équipe visible sans compte : nom et section, sans référent."
+      },
+      "QuotaSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "section_id": {
+            "type": "string",
+            "title": "Section Id"
+          },
+          "position_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Position Ids"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "section_id",
+          "position_ids",
+          "limit",
+          "count"
+        ],
+        "title": "QuotaSummary"
+      },
+      "RegistrationDecisionInput": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "RegistrationDecisionInput"
+      },
+      "RegistrationInput": {
+        "properties": {
+          "position_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Position Id"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Message",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "position_id"
+        ],
+        "title": "RegistrationInput"
+      },
+      "RegistrationQuota": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "section_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Section Id"
+          },
+          "position_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Position Ids"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Limit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "section_id",
+          "position_ids",
+          "limit"
+        ],
+        "title": "RegistrationQuota",
+        "description": "Places réservées : `limit` membres de la section, inscrits à l’un des postes."
+      },
+      "RegistrationQuotaView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "section_id": {
+            "type": "string",
+            "title": "Section Id"
+          },
+          "position_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Position Ids"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "section_id",
+          "position_ids",
+          "limit"
+        ],
+        "title": "RegistrationQuotaView"
       },
       "RegistrationSummary": {
         "properties": {
@@ -7368,13 +11725,58 @@
             "type": "integer",
             "title": "Count"
           },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
           "registered": {
             "type": "boolean",
             "title": "Registered"
           },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
           "eligible": {
             "type": "boolean",
             "title": "Eligible"
+          },
+          "quotas": {
+            "items": {
+              "$ref": "#/components/schemas/QuotaSummary"
+            },
+            "type": "array",
+            "title": "Quotas"
+          },
+          "allowed_position_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Position Ids"
           },
           "participants": {
             "anyOf": [
@@ -7397,7 +11799,10 @@
           "open",
           "limit",
           "count",
+          "pending",
           "registered",
+          "status",
+          "decision",
           "eligible",
           "participants"
         ],
@@ -7417,6 +11822,46 @@
             "type": "string",
             "title": "Event Id"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "position_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -7428,9 +11873,208 @@
           "id",
           "user_id",
           "event_id",
+          "status",
+          "position_id",
+          "message",
+          "decision",
+          "decided_at",
           "created_at"
         ],
         "title": "RegistrationView"
+      },
+      "RequestDecisionInput": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "RequestDecisionInput"
+      },
+      "RequestView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "event_change",
+              "slot",
+              "document",
+              "other",
+              "registration"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "decider_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decider Name"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "documents": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          },
+          "position_warning": {
+            "type": "boolean",
+            "title": "Position Warning",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "description",
+          "event_id",
+          "actor_id",
+          "actor_name",
+          "status",
+          "decision",
+          "decider_name",
+          "decided_at",
+          "created_at",
+          "link"
+        ],
+        "title": "RequestView",
+        "description": "Demande de tout type, sous une forme commune pour la liste unique des demandes."
+      },
+      "RequestedDocument": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "medical_certificate",
+              "identity",
+              "reduction_proof",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "RequestedDocument"
       },
       "ResetInput": {
         "properties": {
@@ -7581,6 +12225,35 @@
         ],
         "title": "RevisionView"
       },
+      "SecondFactorView": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "verify",
+              "enroll"
+            ],
+            "title": "Mode"
+          },
+          "phone_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "SecondFactorView",
+        "description": "Étape SMS d’une connexion : `verify`, un code est envoyé au numéro du compte ;\n`enroll`, le compte n’a pas encore de numéro et doit en ajouter un."
+      },
       "SectionView": {
         "properties": {
           "id": {
@@ -7618,6 +12291,12 @@
             "type": "boolean",
             "title": "Acknowledge Ffvb",
             "default": false
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
           },
           "from_event_id": {
             "type": "string",
@@ -7677,6 +12356,120 @@
           "until"
         ],
         "title": "SeriesInput"
+      },
+      "SlotSearchInput": {
+        "properties": {
+          "from_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Date"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Date"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Weekdays"
+          },
+          "start": {
+            "type": "string",
+            "format": "time",
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "duration_minutes": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 15.0,
+            "title": "Duration Minutes"
+          },
+          "gymnasium_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Gymnasium Ids"
+          },
+          "courts": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Courts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "duration_minutes",
+          "courts"
+        ],
+        "title": "SlotSearchInput",
+        "description": "Recherche de créneau : période (par défaut d’aujourd’hui au 31 juillet), jours de la\nsemaine (0 = lundi ; vide : tous), heure de début précise (`end` absent) ou plage horaire,\ndurée, gymnases (vide : tous) et terrains."
+      },
+      "SlotView": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "gymnasium_id": {
+            "type": "string",
+            "title": "Gymnasium Id"
+          },
+          "first_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "First Start"
+          },
+          "last_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Start"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "gymnasium_id",
+          "first_start",
+          "last_start"
+        ],
+        "title": "SlotView",
+        "description": "Jour et gymnase où l’événement tient sans conflit : premières et dernières heures de début\npossibles (les mêmes pour une heure précise)."
       },
       "SourceCandidate": {
         "properties": {
@@ -7761,6 +12554,158 @@
         ],
         "title": "SourcePreview"
       },
+      "SourceResultsView": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "season": {
+            "type": "string",
+            "title": "Season"
+          },
+          "pool": {
+            "type": "string",
+            "title": "Pool"
+          },
+          "club_team": {
+            "type": "string",
+            "title": "Club Team"
+          },
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "section_id": {
+            "type": "string",
+            "title": "Section Id"
+          },
+          "section_name": {
+            "type": "string",
+            "title": "Section Name"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/FFVBResultView"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "season",
+          "pool",
+          "club_team",
+          "team_id",
+          "team_name",
+          "section_id",
+          "section_name",
+          "results"
+        ],
+        "title": "SourceResultsView",
+        "description": "Résultats récents d’une source FFVB, avec l’équipe et la section concernées."
+      },
+      "SourceStandingsView": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "season": {
+            "type": "string",
+            "title": "Season"
+          },
+          "pool": {
+            "type": "string",
+            "title": "Pool"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "club_team": {
+            "type": "string",
+            "title": "Club Team"
+          },
+          "team_id": {
+            "type": "string",
+            "title": "Team Id"
+          },
+          "team_name": {
+            "type": "string",
+            "title": "Team Name"
+          },
+          "section_id": {
+            "type": "string",
+            "title": "Section Id"
+          },
+          "section_name": {
+            "type": "string",
+            "title": "Section Name"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/StandingView"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/TeamMatchView"
+            },
+            "type": "array",
+            "title": "Matches"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_id",
+          "season",
+          "pool",
+          "title",
+          "club_team",
+          "team_id",
+          "team_name",
+          "section_id",
+          "section_name",
+          "updated_at",
+          "rows",
+          "matches",
+          "source_url"
+        ],
+        "title": "SourceStandingsView",
+        "description": "Classement de la poule d’une équipe du club, pour sa saison la plus récente."
+      },
       "SourceURLInput": {
         "properties": {
           "url": {
@@ -7776,6 +12721,186 @@
           "url"
         ],
         "title": "SourceURLInput"
+      },
+      "StaffRequestInput": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "document",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Description",
+            "default": ""
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/RequestedDocument"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "StaffRequestInput",
+        "description": "Demande aux administrateurs : pièces à obtenir d’un joueur, ou demande libre."
+      },
+      "StaffView": {
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "title": "First Name"
+          },
+          "functions": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "president",
+                "vice_president",
+                "coach"
+              ]
+            },
+            "type": "array",
+            "title": "Functions"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo"
+          },
+          "teams": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Teams",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_name",
+          "functions"
+        ],
+        "title": "StaffView",
+        "description": "Membre du bureau ou entraîneur, présenté sans compte : prénom et fonctions seulement."
+      },
+      "StandingView": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "team": {
+            "type": "string",
+            "title": "Team"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "played": {
+            "type": "integer",
+            "title": "Played"
+          },
+          "won": {
+            "type": "integer",
+            "title": "Won"
+          },
+          "lost": {
+            "type": "integer",
+            "title": "Lost"
+          },
+          "forfeits": {
+            "type": "integer",
+            "title": "Forfeits"
+          },
+          "wins_3_0": {
+            "type": "integer",
+            "title": "Wins 3 0"
+          },
+          "wins_3_1": {
+            "type": "integer",
+            "title": "Wins 3 1"
+          },
+          "wins_3_2": {
+            "type": "integer",
+            "title": "Wins 3 2"
+          },
+          "losses_2_3": {
+            "type": "integer",
+            "title": "Losses 2 3"
+          },
+          "losses_1_3": {
+            "type": "integer",
+            "title": "Losses 1 3"
+          },
+          "losses_0_3": {
+            "type": "integer",
+            "title": "Losses 0 3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "team",
+          "points",
+          "played",
+          "won",
+          "lost",
+          "forfeits",
+          "wins_3_0",
+          "wins_3_1",
+          "wins_3_2",
+          "losses_2_3",
+          "losses_1_3",
+          "losses_0_3"
+        ],
+        "title": "StandingView"
       },
       "Status": {
         "properties": {
@@ -7802,16 +12927,13 @@
             "type": "string",
             "title": "Section Id"
           },
-          "referent_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Referent Id"
+          "referent_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Referent Ids"
           }
         },
         "additionalProperties": false,
@@ -7821,6 +12943,64 @@
           "section_id"
         ],
         "title": "TeamInput"
+      },
+      "TeamMatchView": {
+        "properties": {
+          "match_code": {
+            "type": "string",
+            "title": "Match Code"
+          },
+          "kickoff_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Kickoff At"
+          },
+          "home_team": {
+            "type": "string",
+            "title": "Home Team"
+          },
+          "away_team": {
+            "type": "string",
+            "title": "Away Team"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchScoreView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time_unknown": {
+            "type": "boolean",
+            "title": "Time Unknown",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "match_code",
+          "kickoff_at",
+          "home_team",
+          "away_team",
+          "location",
+          "score"
+        ],
+        "title": "TeamMatchView",
+        "description": "Match d’une équipe du club : à venir, ou joué avec son score."
       },
       "TeamView": {
         "properties": {
@@ -7836,16 +13016,12 @@
             "type": "string",
             "title": "Section Id"
           },
-          "referent_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Referent Id"
+          "referent_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Referent Ids"
           },
           "ffvb_source_warning_ignored": {
             "type": "boolean",
@@ -7857,7 +13033,7 @@
           "id",
           "name",
           "section_id",
-          "referent_id",
+          "referent_ids",
           "ffvb_source_warning_ignored"
         ],
         "title": "TeamView"
@@ -7934,6 +13110,36 @@
             },
             "type": "object",
             "title": "Thread Counts"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
+          },
+          "contacts": {
+            "type": "integer",
+            "title": "Contacts",
+            "default": 0
+          },
+          "administration": {
+            "type": "boolean",
+            "title": "Administration",
+            "default": false
+          },
+          "messaging_pending": {
+            "type": "boolean",
+            "title": "Messaging Pending",
+            "default": false
+          },
+          "requests_pending": {
+            "type": "boolean",
+            "title": "Requests Pending",
+            "default": false
+          },
+          "questions_pending": {
+            "type": "boolean",
+            "title": "Questions Pending",
+            "default": false
           }
         },
         "type": "object",
@@ -7979,6 +13185,21 @@
             ],
             "title": "Category",
             "default": "adult"
+          },
+          "sex": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "M",
+                  "F"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sex"
           },
           "roles": {
             "items": {
@@ -8027,6 +13248,17 @@
             "type": "string",
             "title": "Category"
           },
+          "sex": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sex"
+          },
           "roles": {
             "items": {
               "type": "string"
@@ -8052,6 +13284,22 @@
               }
             ],
             "title": "Username"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "sms_enrolled": {
+            "type": "boolean",
+            "title": "Sms Enrolled",
+            "default": false
           }
         },
         "type": "object",
@@ -8151,6 +13399,9 @@
     },
     {
       "name": "FFVB"
+    },
+    {
+      "name": "Invités"
     }
   ]
 }

@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     s3_secret_key: str = ""
     # Base des URL données au navigateur ; vide : l’adresse du bucket.
     s3_public_url: str = ""
+    # Passerelle SMS des codes de connexion (vérification en deux étapes). Sans clé, en
+    # développement seulement, le SMS n’est pas envoyé : son texte est écrit dans le journal.
+    sms_url: str = "https://sms.lac-coloc.fr"
+    sms_api_key: str = ""
 
     @model_validator(mode="after")
     def production(self) -> "Settings":
@@ -54,6 +58,10 @@ class Settings(BaseSettings):
                 )
             if not self.cookie_secure or not self.frontend_url.startswith("https://"):
                 raise ValueError("La production exige HTTPS et LSOC_COOKIE_SECURE=true")
+            if not self.sms_api_key:
+                raise ValueError(
+                    "La production exige LSOC_SMS_API_KEY : la connexion passe par un code SMS"
+                )
         if self.smtp_ssl and self.smtp_starttls:
             raise ValueError("LSOC_SMTP_SSL et LSOC_SMTP_STARTTLS sont exclusifs")
         return self

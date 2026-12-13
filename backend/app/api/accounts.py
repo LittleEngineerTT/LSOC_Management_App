@@ -420,6 +420,17 @@ def password_reset(user_id: str, db: DB, actor: Admin) -> PasswordResetView:
     )
 
 
+@router.delete("/users/{user_id}/phone", response_model=UserView)
+def reset_second_factor(user_id: str, db: DB, actor: Admin) -> User:
+    """Téléphone perdu ou changé : le numéro est oublié et les sessions du compte fermées ; à
+    sa prochaine connexion, la personne en ajoute un nouveau, vérifié par SMS."""
+    lock_auth(db)
+    user = get(db, User, user_id)
+    user.phone = None
+    db.execute(delete(LoginSession).where(LoginSession.user_id == user.id))
+    return user
+
+
 @router.get("/profiles/{user_id}", response_model=PublicProfileView)
 def public_profile(user_id: str, db: DB, actor: Actor) -> User:
     value = get(db, User, user_id)

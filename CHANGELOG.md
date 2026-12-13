@@ -4,6 +4,41 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [Unreleased]
+
+### Ajouté
+
+- **Vérification en deux étapes par SMS**, obligatoire pour tous les comptes, administrateurs
+  compris : après le mot de passe, un code à 6 chiffres envoyé par SMS est demandé à chaque
+  connexion. Il est valable 10 minutes, avec 5 essais ; un nouveau code peut être demandé après
+  30 secondes (10 SMS par heure et par compte au plus). Tant que le code n’est pas saisi, la
+  session ne donne accès qu’à la vérification et à la déconnexion.
+- **Numéro de mobile** : un compte qui n’en a pas encore, ancien ou nouveau, l’ajoute à sa
+  connexion et le vérifie par un premier code avant d’accéder à l’application. Un même numéro peut
+  servir à plusieurs comptes (parent d’un jeune joueur). Le profil affiche le numéro masqué.
+- **Téléphone perdu ou changé** : un administrateur réinitialise le numéro depuis la fiche du
+  compte (`DELETE /users/{id}/phone`) ; les sessions du compte sont fermées et un nouveau numéro
+  est demandé à la connexion suivante.
+
+### Modifié
+
+- **Confidentialité** : la page mentionne le numéro de mobile, utilisé seulement pour les codes de
+  connexion, et l’envoi des SMS parmi les prestataires techniques.
+- **Contrat OpenAPI** (`backend/openapi.json`) régénéré, avec les routes des versions précédentes
+  qui y manquaient.
+
+### Déploiement
+
+- Renseigner `LSOC_SMS_API_KEY` (clé d’application `sgw_…` de la passerelle) et, si besoin,
+  `LSOC_SMS_URL` (par défaut `https://sms.lac-coloc.fr`). Sans clé, la production refuse de
+  démarrer ; en développement, le texte du SMS est écrit dans le journal de l’API.
+- Toutes les sessions sont fermées au déploiement : chacun se reconnecte avec un code SMS.
+
+### Migrations
+
+- `0044_sms_second_factor` : numéro des comptes, état de vérification des sessions et codes en
+  attente.
+
 ## [0.7.6] - 2026-12-08
 
 ### Ajouté
@@ -459,6 +494,7 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 
 Première version en production.
 
+[Unreleased]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.6...HEAD
 [0.7.6]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.3...v0.7.4

@@ -58,13 +58,15 @@ export function PrivacyPage() {
             pour la réponse, question et équipes concernées.
           </li>
           <li>
-            Sécurité : mot de passe (stocké haché, jamais lisible), sessions de connexion et
-            compteurs anti-abus calculés à partir d’une empreinte de l’adresse IP.
+            Sécurité : mot de passe (stocké haché, jamais lisible), numéro de mobile qui reçoit le
+            code de chaque connexion, sessions de connexion et compteurs anti-abus calculés à partir
+            d’une empreinte de l’adresse IP.
           </li>
         </ul>
         <p>
-          Aucune date de naissance, adresse postale ni donnée de santé n’est collectée ; un numéro
-          de téléphone ne l’est que si vous le laissez dans une demande de contact.
+          Aucune date de naissance, adresse postale ni donnée de santé n’est collectée. Le numéro de
+          mobile du compte ne sert qu’à envoyer les codes de connexion ; un autre numéro ne l’est
+          que si vous le laissez dans une demande de contact.
         </p>
 
         <h2>Finalités et bases légales</h2>
@@ -74,8 +76,8 @@ export function PrivacyPage() {
             votre adhésion (article 6.1.b du RGPD).
           </li>
           <li>
-            Sécuriser l’application (sessions, limitation des tentatives de connexion) : intérêt
-            légitime du club (article 6.1.f).
+            Sécuriser l’application (sessions, codes de connexion par SMS, limitation des tentatives
+            de connexion) : intérêt légitime du club (article 6.1.f).
           </li>
           <li>
             Vous envoyer des e-mails de notification : votre choix, modifiable à tout moment dans
@@ -94,8 +96,8 @@ export function PrivacyPage() {
           initiale, catégorie, rôles, équipes) ainsi que le statut et le PDF de leurs licences. Les
           autres adhérents ne voient que votre prénom lorsque vous êtes référent d’un événement. Les
           matchs FFVB proviennent des calendriers publics de la fédération. Les prestataires
-          techniques du club (hébergement, stockage des PDF, envoi des e-mails) traitent les données
-          pour son compte uniquement. Aucune donnée n’est vendue ni utilisée à des fins
+          techniques du club (hébergement, stockage des PDF, envoi des e-mails et des SMS) traitent
+          les données pour son compte uniquement. Aucune donnée n’est vendue ni utilisée à des fins
           publicitaires.
         </p>
 

@@ -6,7 +6,7 @@ import pytest
 
 from app.persistence.database import SessionFactory
 from app.persistence.models import EmailJob
-from conftest import PASSWORD, add_user, grant_license
+from conftest import PASSWORD, add_user, grant_license, verify_sms
 from app.api import auth
 
 
@@ -20,7 +20,9 @@ def test_activation_without_email_and_admin_reset(admin: TestClient) -> None:
         assert result.status_code == 200, result.text
         assert result.json()['user']['email'] is None
         assert result.json()['user']['username'] == 'camille.volley'
-        visitor.headers['X-CSRF-Token'] = result.json()['csrf_token']
+        # Nouveau compte : il ajoute son numéro, vérifié par SMS, avant d’accéder à l’application.
+        assert result.json()['second_factor'] == {'mode': 'enroll', 'phone_hint': None}
+        verify_sms(visitor, result, phone='+33700000001')
         assert visitor.post(f"/api/v1/users/{created['user']['id']}/password-reset").status_code == 403
         link = admin.post(f"/api/v1/users/{created['user']['id']}/password-reset").json()
         assert 'reset-password?token=' in link['reset_url']
