@@ -20,9 +20,15 @@ export interface Release {
 // nouveautés majeures et les correctifs visibles, reformulés simplement ; les détails restent
 // dans le CHANGELOG.
 export const release: Release = {
-  version: '0.7.1',
-  previous: '0.6.0',
+  version: '0.8.0',
+  previous: '0.7.0',
   notes: [
+    { kind: 'feature', title: 'Ajout de l’authentification multifacteur obligatoire.' },
+    {
+      kind: 'feature',
+      title:
+        'Événements à risque des deux prochaines semaines sur l’accueil, pour les coachs et les administrateurs.',
+    },
     {
       kind: 'feature',
       title: 'Gymnases dans le planning',

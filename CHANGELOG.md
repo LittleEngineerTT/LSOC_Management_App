@@ -4,7 +4,7 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [Semantic Versioning](https://semver.org/lang/fr/).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-13
 
 ### Ajouté
 
@@ -19,6 +19,16 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 - **Téléphone perdu ou changé** : un administrateur réinitialise le numéro depuis la fiche du
   compte (`DELETE /users/{id}/phone`) ; les sessions du compte sont fermées et un nouveau numéro
   est demandé à la connexion suivante.
+- **Plusieurs compétitions par équipe** : une équipe peut avoir une source FFVB par compétition
+  (championnat, coupe…) la même saison, jamais deux fois la même poule. Notre club > Résultats
+  affiche un classement et ses matchs par compétition.
+- **Accueil** : « Mes rendez-vous » (ses matchs et événements hors entraînements, et ses favoris)
+  et « Rendez-vous du club » (matchs à domicile de toutes les sections dans les 14 prochains
+  jours) remplacent « Prochains rendez-vous ». L’équipe organisatrice ouvre chaque ligne en gras ;
+  les événements successifs d’une même équipe sont groupés, trois équipes nommées au plus.
+- **Administration > FFVB > Sources** : une carte par équipe, dépliée d’un clic, ses sources
+  titrées par leur compétition ; « Modifier » ouvre un onglet par compétition de l’équipe ;
+  « Synchroniser » lance toutes les sources de l’équipe, « Tout synchroniser » celles du club.
 
 ### Modifié
 
@@ -26,6 +36,9 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
   connexion, et l’envoi des SMS parmi les prestataires techniques.
 - **Contrat OpenAPI** (`backend/openapi.json`) régénéré, avec les routes des versions précédentes
   qui y manquaient.
+- **Accueil** : les rendez-vous en tête, puis résultats et événements à risque côte à côte,
+  puis « Quoi de neuf ? ».
+- **Nouvelle source FFVB** : « Ajouter une source » ouvre un formulaire vide.
 - **Documentation de l’API** : Swagger est servi à `/api/docs` (ReDoc à `/api/redoc`, contrat à
   `/api/openapi.json`) pour être joignable en production, où seul `/api` atteint l’API ; `/docs`
   et `/openapi.json` y redirigent.
@@ -34,13 +47,17 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 
 - Renseigner `LSOC_SMS_API_KEY` (clé d’application `sgw_…` de la passerelle) et, si besoin,
   `LSOC_SMS_URL` (par défaut `https://sms.lac-coloc.fr`). Sans clé, la production refuse de
-  démarrer ; en développement, le texte du SMS est écrit dans le journal de l’API.
+  démarrer ; en développement, le texte du SMS est écrit dans le journal de l’API. La clé est
+  à fournir à l’API, au worker et aux migrations, qui partagent la même configuration.
 - Toutes les sessions sont fermées au déploiement : chacun se reconnecte avec un code SMS.
 
 ### Migrations
 
 - `0044_sms_second_factor` : numéro des comptes, état de vérification des sessions et codes en
   attente.
+- `0045_several_ffvb_sources` : une source FFVB par équipe, saison et poule (au lieu d’une par
+  équipe et saison). Son retour en arrière échoue tant qu’une équipe a plusieurs sources la même
+  saison.
 
 ## [0.7.6] - 2026-12-08
 
@@ -497,7 +514,7 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 
 Première version en production.
 
-[Unreleased]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.6...HEAD
+[0.8.0]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.6...v0.8.0
 [0.7.6]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.3...v0.7.4
