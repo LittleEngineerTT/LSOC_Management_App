@@ -507,6 +507,16 @@
   gap: 4px 10px;
 }
 /* Équipe du club en tête de chaque résultat, bien lisible. */
+/* Accueil, blocs rendez-vous : l’équipe concernée en tête de ligne, en gras. */
+.club-event-team {
+  display: block;
+  color: #1f4e79;
+  font-weight: 700;
+}
+/* Événements suivants de la même équipe : rattachés au titre de l’équipe. */
+.club-plain-list .club-event-grouped {
+  margin-top: -4px;
+}
 .club-result-team {
   flex-basis: 100%;
   color: #1f4e79;

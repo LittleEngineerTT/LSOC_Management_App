@@ -1149,6 +1149,73 @@ it('réserve la recherche de créneau aux administrateurs', async () => {
   expect(screen.queryByRole('form', { name: 'Recherche de créneau' })).not.toBeInTheDocument();
 });
 
+it('l’accueil sépare mes rendez-vous et les matchs à domicile du club sur 14 jours', async () => {
+  const soon = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  const at = (id: string, title: string, hours: number, values: object) => ({ ...training, id, title, referent_ids: [], starts_at: soon(hours), ends_at: soon(hours + 2), ...values });
+  routes['/teams'] = [{ id: 't1', name: 'Loisir 1', section_id: 's1', referent_ids: [] }, { id: 't9', name: 'Seniors F', section_id: 's9', referent_ids: [] }];
+  routes['/follows'] = [{ id: 'f1', user_id: 'm1', event_id: 'u6', series_id: null }];
+  routes['/events'] = [
+    at('u1', 'Déjà terminé', -3, { kind: 'match', team_ids: ['t1'] }),
+    at('u2', 'Entraînement de mon équipe', 2, { kind: 'training', team_ids: ['t1'] }),
+    at('u3', 'Match d’une autre section', 5, { kind: 'match', team_ids: ['t9'], section_ids: ['s9'] }),
+    at('u4', 'Match de mon équipe', 30, { kind: 'match', team_ids: ['t1'] }),
+    at('u5', 'Match annulé', 50, { kind: 'match', team_ids: ['t1'], cancelled: true }),
+    at('u6', 'Entraînement en favori', 60, { kind: 'training', team_ids: ['t9'], section_ids: ['s9'] }),
+    at('u7', 'Tournoi dans dix jours', 240, { kind: 'other', team_ids: ['t9'], section_ids: ['s9'] }),
+    at('u8', 'Match à l’extérieur', 6, { kind: 'match', team_ids: ['t9'], section_ids: ['s9'], gymnasium_id: null }),
+    at('u9', 'Domicile au gymnase non associé', 8, { kind: 'match', team_ids: ['t9'], section_ids: ['s9'], gymnasium_id: null, occupancy_unknown: true }),
+    at('u10', 'Match dans douze jours', 288, { kind: 'match', team_ids: ['t9'], section_ids: ['s9'] }),
+    at('u11', 'Match dans quinze jours', 360, { kind: 'match', team_ids: ['t9'], section_ids: ['s9'] }),
+  ];
+  account = member;
+  open('/app');
+  const titles = async (name: string) => {
+    const region = await screen.findByRole('region', { name });
+    await waitFor(() => expect(within(region).queryAllByRole('listitem').length).toBeGreaterThan(0));
+    return within(region).getAllByRole('listitem').map((item) => item.querySelector('a')?.textContent);
+  };
+  // Mes rendez-vous : mes matchs (annulés compris) et mes favoris, même un entraînement.
+  expect(await titles('Mes rendez-vous')).toEqual(['Match de mon équipe', 'Match annulé', 'Entraînement en favori']);
+  // Rendez-vous du club : matchs à domicile de toutes les sections, 14 prochains jours.
+  expect(await titles('Rendez-vous du club')).toEqual(['Match d’une autre section', 'Match de mon équipe', 'Match annulé', 'Domicile au gymnase non associé', 'Match dans douze jours']);
+  const club = screen.getByRole('region', { name: 'Rendez-vous du club' });
+  // L’équipe concernée en tête de chaque ligne, en gras.
+  const [first] = within(club).getAllByRole('listitem');
+  expect(first!.firstElementChild?.tagName).toBe('STRONG');
+  expect(first!.firstElementChild).toHaveTextContent('Seniors F');
+  expect(within(club).getByRole('link', { name: 'Voir le planning' })).toHaveAttribute('href', '/app/planning');
+  expect(within(screen.getByRole('region', { name: 'Mes rendez-vous' })).getByRole('link', { name: 'Tout mon planning' })).toHaveAttribute('href', '/app/planning?mon=1');
+});
+
+it('l’accueil groupe les événements successifs d’une même équipe, plusieurs organisatrices formant leur groupe', async () => {
+  const soon = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  const match = (id: string, title: string, hours: number, team_ids: string[]) => ({ ...training, id, title, kind: 'match', referent_ids: [], team_ids, starts_at: soon(hours), ends_at: soon(hours + 2) });
+  routes['/teams'] = [{ id: 't1', name: 'Loisir 1', section_id: 's1', referent_ids: [] }, { id: 't9', name: 'Seniors F', section_id: 's1', referent_ids: [] }, { id: 't3', name: 'M18 F', section_id: 's1', referent_ids: [] }, { id: 't4', name: 'Loisir 2', section_id: 's1', referent_ids: [] }];
+  routes['/events'] = [
+    match('g1', 'Match A', 5, ['t9']),
+    match('g2', 'Match B', 10, ['t9']),
+    match('g3', 'Plateau commun', 20, ['t9', 't1']),
+    match('g4', 'Plateau commun bis', 25, ['t1', 't9']),
+    match('g5', 'Match C', 30, ['t9']),
+    match('g6', 'Tournoi interclubs', 35, ['t9', 't1', 't3', 't4']),
+  ];
+  open('/app');
+  const club = await screen.findByRole('region', { name: 'Rendez-vous du club' });
+  await waitFor(() => expect(within(club).getAllByRole('listitem')).toHaveLength(6));
+  // Un titre d’équipe par groupe ; les organisatrices par ordre alphabétique, quel que soit l’ordre saisi.
+  const titles = [...club.querySelectorAll('strong.club-event-team')];
+  expect(titles.slice(0, 3).map((item) => item.textContent)).toEqual(['Seniors F', 'Loisir 1, Seniors F', 'Seniors F']);
+  // Plus de trois équipes : les trois premières puis « … », la liste complète au survol et aux lecteurs d’écran.
+  const many = titles[3]!;
+  expect(many.querySelector('[aria-hidden="true"]')).toHaveTextContent(/^Loisir 1, Loisir 2, M18 F…$/);
+  expect(many).toHaveAttribute('title', 'Loisir 1, Loisir 2, M18 F, Seniors F');
+  expect(many.querySelector('.visually-hidden')).toHaveTextContent('Loisir 1, Loisir 2, M18 F, Seniors F');
+  const [, second] = within(club).getAllByRole('listitem');
+  expect(second).toHaveClass('club-event-grouped');
+  // L’équipe reste lue par les lecteurs d’écran sur les lignes groupées.
+  expect(second).toHaveTextContent('Seniors F : Match B');
+});
+
 it('l’accueil liste les événements à risque : ses équipes pour un coach, tout le club pour un admin, rien pour un joueur', async () => {
   const soon = (days: number, hours = 0) => new Date(Date.now() + days * 86_400_000 + hours * 3_600_000).toISOString();
   const risky = (id: string, title: string, days: number, values: object) => ({ ...training, id, title, referent_ids: [], starts_at: soon(days), ends_at: soon(days, 2), ...values });
@@ -1159,7 +1226,7 @@ it('l’accueil liste les événements à risque : ses équipes pour un coach, t
     risky('r2', 'Match annulé de l’équipe', 5, { team_ids: ['t1'], cancelled: true }),
     risky('r3', 'Autre équipe', 6, { team_ids: ['t2'], cancelled: true }),
     risky('r4', 'Trop lointain', 16, { team_ids: ['t1'], conflict: true }),
-    risky('r5', 'Sans problème', 4, { team_ids: ['t1'] }),
+    risky('r5', 'Sans problème', 4, { kind: 'match', team_ids: ['t1'] }),
   ];
   const titles = async () => within(await screen.findByRole('region', { name: 'Événements à risque' })).getAllByRole('link').map((item) => item.textContent);
   account = { ...member, roles: ['member', 'coach'] };
@@ -1173,6 +1240,7 @@ it('l’accueil liste les événements à risque : ses équipes pour un coach, t
   cleanup();
   account = member;
   open('/app');
-  expect((await screen.findAllByRole('link', { name: 'Sans problème' })).length).toBe(1);
+  // Match de son équipe : dans « Mes rendez-vous » et dans « Rendez-vous du club ».
+  expect((await screen.findAllByRole('link', { name: 'Sans problème' })).length).toBe(2);
   expect(screen.queryByRole('region', { name: 'Événements à risque' })).not.toBeInTheDocument();
 });
