@@ -219,25 +219,35 @@ function TeamMatches({ item }: { item: TeamStandings }) {
   );
 }
 
-/** Une équipe : lien vers la FFVB, classement puis matchs. `focused` : équipe demandée par
- * l’adresse, la page défile jusqu’à elle. */
-function TeamStandingsCard({ item, focused }: { item: TeamStandings; focused: boolean }) {
+/** Une compétition d’une équipe : lien vers la FFVB, classement puis matchs. `focused` :
+ * équipe demandée par l’adresse, la page défile jusqu’à elle. `several` : l’équipe dispute
+ * plusieurs compétitions, chacune nommée dans son titre. */
+function TeamStandingsCard({
+  item,
+  focused,
+  several,
+}: {
+  item: TeamStandings;
+  focused: boolean;
+  several: boolean;
+}) {
   const element = useRef<HTMLElement>(null);
   useEffect(() => {
     // Absent de certains environnements (tests).
     if (focused) element.current?.scrollIntoView?.({ block: 'start' });
   }, [focused]);
-  const titleId = `club-standings-${item.team_id}`;
+  const titleId = `club-standings-${item.source_id}`;
+  const name = several ? `${item.team_name} · ${item.title ?? item.pool}` : item.team_name;
   return (
     <section ref={element} className="admin-card club-standings-section" aria-labelledby={titleId}>
       <div className="club-standings-team">
-        <h4 id={titleId}>{item.team_name}</h4>
+        <h4 id={titleId}>{name}</h4>
         <a
           className="admin-button"
           href={item.source_url}
           target="_blank"
           rel="noreferrer"
-          aria-label={`Voir sur la FFVB : ${item.team_name} (nouvel onglet)`}
+          aria-label={`Voir sur la FFVB : ${name} (nouvel onglet)`}
         >
           Voir sur la FFVB
         </a>
@@ -306,8 +316,17 @@ export function ClubStandingsTab() {
       {current && (
         <section className="club-standings-list" aria-labelledby="club-standings-title">
           <h3 id="club-standings-title">{current.name}</h3>
-          {current.teams.map((item) => (
-            <TeamStandingsCard key={item.team_id} item={item} focused={item.team_id === team} />
+          {current.teams.map((item, index) => (
+            <TeamStandingsCard
+              key={item.source_id}
+              item={item}
+              // Plusieurs compétitions : la page défile jusqu’à la première.
+              focused={
+                item.team_id === team &&
+                current.teams.findIndex((other) => other.team_id === team) === index
+              }
+              several={current.teams.filter((other) => other.team_id === item.team_id).length > 1}
+            />
           ))}
         </section>
       )}

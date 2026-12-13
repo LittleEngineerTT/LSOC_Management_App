@@ -246,6 +246,27 @@ it('présente sous le classement deux onglets, matchs à venir puis matchs joué
   expect(played[1]).not.toHaveTextContent('Lieu');
 });
 
+it('présente une carte par compétition d’une équipe engagée dans plusieurs, la première en tête', async () => {
+  const scrolled: string[] = [];
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value(this: HTMLElement) { scrolled.push(this.querySelector('h4')?.textContent ?? ''); } });
+  club.standings = [
+    standings('t1', 'Senior Féminin 1', 's1', 'Séniors', 'LSO COLOMBES', [row(1, 'LSO COLOMBES', 3, 1, 1, [1, 0, 0, 0, 0, 0])]),
+    { ...standings('t1', 'Senior Féminin 1', 's1', 'Séniors', 'LSO COLOMBES', []), source_id: 'src-cup', pool: 'CDF', title: 'COUPE DE FRANCE' },
+    standings('t2', 'Senior Féminin 2', 's1', 'Séniors', 'LSO COLOMBES 2', []),
+  ];
+  render(<MemoryRouter initialEntries={['/?onglet=resultats&equipe=t1']}><OurClubPage pages={pages} /></MemoryRouter>);
+  const seniors = await screen.findByRole('region', { name: 'Séniors' });
+  // Chaque compétition nommée dans son titre ; une équipe à compétition unique reste sobre.
+  expect(within(seniors).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual([
+    'Senior Féminin 1 · 2FC - CHAMPIONNAT REGIONAL 2 SENIOR FEMININ : POULE C',
+    'Senior Féminin 1 · COUPE DE FRANCE',
+    'Senior Féminin 2',
+  ]);
+  expect(within(seniors).getByRole('link', { name: 'Voir sur la FFVB : Senior Féminin 1 · COUPE DE FRANCE (nouvel onglet)' })).toBeInTheDocument();
+  await waitFor(() => expect(scrolled).toEqual(['Senior Féminin 1 · 2FC - CHAMPIONNAT REGIONAL 2 SENIOR FEMININ : POULE C']));
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+});
+
 it('ouvre la section de l’équipe demandée et défile jusqu’à elle, ou la section de l’adresse', async () => {
   const scrolled: string[] = [];
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value(this: HTMLElement) { scrolled.push(this.querySelector('h4')?.textContent ?? ''); } });

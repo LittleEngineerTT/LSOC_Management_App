@@ -1105,6 +1105,9 @@ class FFVBSourceView(View):
     last_success_at: datetime | None
     results_checked_at: datetime | None = None
     last_error: str | None
+    # Intitulé FFVB de la compétition (« 2MC - CHAMPIONNAT REGIONAL… ») ; nul avant le
+    # premier relevé.
+    standings_title: str | None = None
 
 
 class FFVBClubInput(Input):

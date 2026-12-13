@@ -634,7 +634,9 @@ class EmailJob(Identity, Base):
 class FFVBSource(Identity, Base):
     __tablename__ = "ffvb_sources"
     __table_args__ = (
-        UniqueConstraint("team_id", "season"),
+        # Une équipe peut disputer plusieurs compétitions la même saison (championnat, coupe…) :
+        # une source par poule, jamais deux fois la même.
+        UniqueConstraint("team_id", "season", "entity", "pool", name="ffvb_sources_team_pool_key"),
         CheckConstraint(
             "(before_minutes IS NULL OR before_minutes >= 0)"
             " AND (after_minutes IS NULL OR after_minutes > 0)"

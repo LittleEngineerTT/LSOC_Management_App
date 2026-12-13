@@ -124,6 +124,16 @@ def sources(db: DB, actor: Admin) -> list[FFVBSource]:
 @router.post("/sources", response_model=FFVBSourceView, status_code=201)
 def create_source(body: FFVBSourceInput, db: DB, actor: Admin) -> FFVBSource:
     validate_source(body, db)
+    # Plusieurs sources par équipe (une par compétition), mais pas deux fois la même poule.
+    if db.scalar(
+        select(FFVBSource.id).where(
+            FFVBSource.team_id == body.team_id,
+            FFVBSource.season == body.season,
+            FFVBSource.entity == body.entity,
+            FFVBSource.pool == body.pool,
+        )
+    ):
+        raise HTTPException(409, "Cette équipe a déjà une source pour cette poule et cette saison")
     value = FFVBSource(**body.model_dump())
     db.add(value)
     db.flush()

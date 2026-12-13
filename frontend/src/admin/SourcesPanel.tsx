@@ -45,6 +45,9 @@ function settingsLabel(source: Source) {
   ].filter(Boolean);
   return own.length ? `Réglages propres : ${own.join(', ')}` : 'Configuration par défaut';
 }
+/** Compétition d’une source : intitulé FFVB, à défaut entité et poule (avant le premier relevé). */
+export const competition = (source: Pick<Source, 'standings_title' | 'entity' | 'pool'>) =>
+  source.standings_title || `${source.entity} · ${source.pool}`;
 const days = (source: Source) =>
   source.interval_days ?? Math.max(1, Math.ceil(source.interval_minutes / 1440));
 export function SourcesPanel({
@@ -65,6 +68,56 @@ export function SourcesPanel({
   const [notice, setNotice] = useState('');
   const [removing, setRemoving] = useState<Source | null>(null);
   const item = editing && editing !== 'new' ? editing : null;
+  // Sources d’une même équipe, une par compétition : saison la plus récente d’abord.
+  function siblings(source: Source): Source[] {
+    return (result.data ?? [])
+      .filter((other) => other.team_id === source.team_id)
+      .sort(
+        (a, b) =>
+          b.season.localeCompare(a.season) || competition(a).localeCompare(competition(b), 'fr'),
+      );
+  }
+  /** Synchronise les sources l’une après l’autre ; les échecs sont regroupés en fin de course,
+   * nommés par équipe et compétition dès qu’il y en a plusieurs. */
+  function synchronize(sources: Source[], success: (count: number) => string) {
+    setNotice('');
+    void request.run(async (signal) => {
+      const failed: string[] = [];
+      try {
+        for (const source of sources) {
+          const value = await api.request<Source>(
+            `/ffvb/sources/${source.id}/sync`,
+            'POST',
+            {},
+            signal,
+          );
+          if (value.last_error)
+            failed.push(
+              sources.length > 1
+                ? `${localTeam(source.team_id)} · ${competition(source)} : ${value.last_error}`
+                : value.last_error,
+            );
+        }
+      } finally {
+        result.reload();
+      }
+      if (failed.length)
+        throw new Error(
+          `Synchronisation impossible : ${failed.join(' ; ')}. Les données précédentes sont conservées.`,
+        );
+      setNotice(sources.length > 1 ? success(sources.length) : 'Synchronisation réussie.');
+    });
+  }
+  // Équipes dotées de sources, par ordre alphabétique ; dépliées au clic.
+  const groups = [...new Set((result.data ?? []).map((source) => source.team_id))]
+    .map((teamId) => ({
+      teamId,
+      sources: siblings((result.data ?? []).find((source) => source.team_id === teamId)!),
+    }))
+    .sort((a, b) => localTeam(a.teamId).localeCompare(localTeam(b.teamId), 'fr'));
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const tabs = item ? siblings(item) : [];
+  const seasons = new Set(tabs.map((source) => source.season));
   // Plusieurs sources portent souvent le même nom FFVB : l’équipe locale les distingue.
   function localTeam(id: string) {
     const team = catalog.teams.find((value) => value.id === id);
@@ -193,6 +246,7 @@ export function SourcesPanel({
     );
     setEditing(null);
     setPreview(null);
+    setExpanded((current) => new Set(current).add(body.team_id));
     setNotice('Source enregistrée.');
     result.reload();
     reloadCatalog();
@@ -282,6 +336,18 @@ export function SourcesPanel({
         >
           Ajouter une source
         </button>
+        <button
+          className="admin-button"
+          disabled={request.pending || !result.data?.length}
+          onClick={() =>
+            synchronize(
+              result.data ?? [],
+              (count) => `Synchronisation réussie des ${count} sources.`,
+            )
+          }
+        >
+          Tout synchroniser
+        </button>
         <button className="admin-button" onClick={result.reload}>
           Actualiser
         </button>
@@ -320,18 +386,44 @@ export function SourcesPanel({
           </div>
         </div>
       )}
+      {item && tabs.length > 1 && (
+        // Une compétition par onglet : on passe de la configuration de l’une à l’autre.
+        <div
+          className="admin-subtabs admin-source-tabs"
+          role="group"
+          aria-label={`Compétitions de ${localTeam(item.team_id)}`}
+        >
+          {tabs.map((source) => (
+            <button
+              key={source.id}
+              type="button"
+              className={`admin-button${source.id === item.id ? ' selected' : ''}`}
+              aria-pressed={source.id === item.id}
+              onClick={() => setEditing(source)}
+            >
+              {competition(source)}
+              {seasons.size > 1 && ` (${source.season})`}
+            </button>
+          ))}
+        </div>
+      )}
       {editing && (
         <EntityForm
           key={item?.id ?? `new:${formKey}`}
-          title={item ? 'Modifier la source' : 'Compléter la source FFVB'}
+          title={
+            item
+              ? `Modifier la source : ${localTeam(item.team_id)} · ${competition(item)}`
+              : 'Compléter la source FFVB'
+          }
           fields={fields}
           initial={{
+            // Nouvelle source : identité vide, à saisir ou à reprendre de l’URL de la poule.
             team_id: item?.team_id ?? '',
-            season: item?.season ?? '2026/2027',
-            entity: item?.entity ?? 'PTIDF92',
-            pool: item?.pool ?? 'BRC',
-            team_number: item?.team_number ?? '6',
-            team_name: item?.team_name ?? 'LSO COLOMBES',
+            season: item?.season ?? '',
+            entity: item?.entity ?? '',
+            pool: item?.pool ?? '',
+            team_number: item?.team_number ?? '',
+            team_name: item?.team_name ?? '',
             interval_days: String(item ? Math.ceil(days(item)) : 1),
             enabled: item?.enabled ?? true,
             whole_gym: item?.courts === 0,
@@ -363,75 +455,118 @@ export function SourcesPanel({
         </EntityForm>
       )}
       {result.loaded && !result.data?.length && <Empty>Aucune source FFVB configurée.</Empty>}
+      {/* Une carte par équipe ; un clic déplie toutes ses sources, une par compétition. */}
       <div className="admin-list">
-        {result.data?.map((source) => (
-          <article className="admin-row" key={source.id}>
-            <div className="admin-row-copy">
-              <h3>
-                {source.team_name} n°{source.team_number}
-              </h3>
-              <p className="admin-source-team">
-                Équipe locale : <strong>{localTeam(source.team_id)}</strong>
-              </p>
-              <p>
-                {source.season} · {source.entity} · {source.pool} · {days(source)} jour(s)
-              </p>
-              <p>{settingsLabel(source)}</p>
-              <Badge tone={source.enabled ? 'good' : ''}>
-                {source.enabled ? 'Activée' : 'Désactivée'}
-              </Badge>
-              <p>Dernière réussite : {dateLabel(source.last_success_at)}</p>
-              {source.last_error && <p className="admin-warning">{source.last_error}</p>}
-            </div>
-            <div className="admin-actions">
-              <button
-                className="admin-button"
-                onClick={() => {
-                  setEditing(source);
-                  setPreview(null);
+        {groups.map(({ teamId, sources }) => {
+          const open = expanded.has(teamId);
+          const failing = sources.filter((source) => source.enabled && source.last_error).length;
+          const toggle = () =>
+            setExpanded((current) => {
+              const next = new Set(current);
+              if (open) next.delete(teamId);
+              else next.add(teamId);
+              return next;
+            });
+          return (
+            <section className="admin-source-group" key={teamId} aria-label={localTeam(teamId)}>
+              {/* Tout l’encart déplie l’équipe ; le bouton du titre le permet au clavier, et un
+                  clic sur un autre bouton (Synchroniser) garde son seul effet. */}
+              <div
+                className="admin-row admin-source-header"
+                onClick={(event) => {
+                  if (!(event.target as HTMLElement).closest('button, a')) toggle();
                 }}
               >
-                Modifier
-              </button>
-              <button
-                className="admin-button"
-                disabled={request.pending}
-                onClick={() => {
-                  setNotice('');
-                  void request.run(async (signal) => {
-                    const value = await api.request<Source>(
-                      `/ffvb/sources/${source.id}/sync`,
-                      'POST',
-                      {},
-                      signal,
-                    );
-                    result.reload();
-                    if (value.last_error)
-                      throw new Error(
-                        `Synchronisation impossible : ${value.last_error}. Les données précédentes sont conservées.`,
-                      );
-                    setNotice('Synchronisation réussie.');
-                  });
-                }}
-              >
-                Synchroniser
-              </button>
-              <button
-                className="admin-button danger"
-                onClick={() => {
-                  setNotice('');
-                  setRemoving(source);
-                }}
-              >
-                Supprimer
-              </button>
-            </div>
-          </article>
-        ))}
+                <div className="admin-row-copy">
+                  <h3>
+                    <button
+                      type="button"
+                      className="admin-source-toggle"
+                      aria-expanded={open}
+                      onClick={toggle}
+                    >
+                      <span aria-hidden="true">{open ? '▾' : '▸'}</span> {localTeam(teamId)}
+                    </button>
+                  </h3>
+                  <p>
+                    {sources.length > 1 ? `${sources.length} compétitions : ` : 'Compétition : '}
+                    {sources.map(competition).join(', ')}
+                  </p>
+                  {failing > 0 && (
+                    <p className="admin-warning">
+                      {failing > 1 ? `${failing} sources en erreur` : '1 source en erreur'}
+                    </p>
+                  )}
+                </div>
+                <div className="admin-actions">
+                  <button
+                    className="admin-button"
+                    disabled={request.pending}
+                    title="Synchronise toutes les compétitions de l’équipe"
+                    onClick={() =>
+                      synchronize(
+                        sources,
+                        (count) => `Synchronisation réussie des ${count} compétitions de l’équipe.`,
+                      )
+                    }
+                  >
+                    Synchroniser
+                  </button>
+                </div>
+              </div>
+              {open && (
+                <div className="admin-list admin-source-items">
+                  {sources.map((source) => (
+                    <article className="admin-row" key={source.id}>
+                      <div className="admin-row-copy">
+                        <h4>{competition(source)}</h4>
+                        <p className="admin-source-team">
+                          Équipe FFVB :{' '}
+                          <strong>
+                            {source.team_name} n°{source.team_number}
+                          </strong>
+                        </p>
+                        <p>
+                          {source.season} · {source.entity} · {source.pool} · {days(source)} jour(s)
+                        </p>
+                        <p>{settingsLabel(source)}</p>
+                        <Badge tone={source.enabled ? 'good' : ''}>
+                          {source.enabled ? 'Activée' : 'Désactivée'}
+                        </Badge>
+                        <p>Dernière réussite : {dateLabel(source.last_success_at)}</p>
+                        {source.last_error && <p className="admin-warning">{source.last_error}</p>}
+                      </div>
+                      <div className="admin-actions">
+                        <button
+                          className="admin-button"
+                          onClick={() => {
+                            setEditing(source);
+                            setPreview(null);
+                          }}
+                        >
+                          Modifier
+                        </button>
+                        <button
+                          className="admin-button danger"
+                          onClick={() => {
+                            setNotice('');
+                            setRemoving(source);
+                          }}
+                        >
+                          Supprimer
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
       </div>
       {removing && (
         <Confirm
-          title={`Supprimer la source ${removing.team_name} n°${removing.team_number} (équipe locale ${localTeam(removing.team_id)}) ?`}
+          title={`Supprimer la source ${localTeam(removing.team_id)} · ${competition(removing)} (équipe FFVB ${removing.team_name} n°${removing.team_number}) ?`}
           label="Supprimer la source"
           onClose={() => setRemoving(null)}
           onConfirm={async (signal) => {

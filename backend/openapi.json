@@ -10144,6 +10144,17 @@
               }
             ],
             "title": "Last Error"
+          },
+          "standings_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standings Title"
           }
         },
         "type": "object",

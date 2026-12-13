@@ -786,22 +786,28 @@ def team_matches(db: Session, source: FFVBSource) -> list[TeamMatchView]:
 
 
 def team_standings(db: Session) -> list[SourceStandingsView]:
-    """Classement et matchs de chaque équipe dotée d’une source FFVB, pour sa saison la plus
-    récente.
+    """Classement et matchs de chaque compétition des équipes dotées d’une source FFVB, pour la
+    saison la plus récente de chaque équipe : une équipe engagée dans plusieurs compétitions en
+    a autant.
 
     Données publiées par la FFVB : lisibles par les adhérents comme par les invités.
     """
-    seen: set[str] = set()
+    latest: dict[str, str] = {}
     result: list[SourceStandingsView] = []
     for source, team, section in db.execute(
         select(FFVBSource, Team, Section)
         .join(Team, Team.id == FFVBSource.team_id)
         .join(Section, Section.id == Team.section_id)
-        .order_by(Section.name, Team.name, FFVBSource.season.desc())
+        .order_by(
+            Section.name,
+            Team.name,
+            FFVBSource.season.desc(),
+            FFVBSource.entity,
+            FFVBSource.pool,
+        )
     ).tuples():
-        if team.id in seen:
+        if latest.setdefault(team.id, source.season) != source.season:
             continue
-        seen.add(team.id)
         result.append(
             SourceStandingsView(
                 source_id=source.id,

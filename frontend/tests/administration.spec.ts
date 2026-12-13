@@ -154,10 +154,17 @@ test('sources et associations FFVB, conflits et réactivation', async ({ page })
   await page.getByRole('button', { name: 'Ajouter une source' }).click();
   await expect(page.getByLabel('Code du club FFVB')).toBeDisabled();
   await expect(page.getByLabel('Fréquence (jours)')).toHaveValue('1');
-  await expect(page.getByLabel('Saison', { exact: true })).toHaveValue('2026/2027');
+  // Nouvelle source : identité vide, à saisir.
+  await expect(page.getByLabel('Saison', { exact: true })).toHaveValue('');
   await page.getByLabel('Équipe locale').selectOption('team-1');
+  await page.getByLabel('Saison', { exact: true }).fill('2026/2027');
+  await page.getByLabel('Entité FFVB').fill('PTIDF92');
+  await page.getByLabel('Poule', { exact: true }).fill('BRC');
+  await page.getByLabel('Numéro d’équipe FFVB').fill('6');
+  await page.getByLabel('Nom d’équipe FFVB').fill('LSO COLOMBES');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await page.getByRole('button', { name: 'Synchroniser', exact: true }).click();
+  // Sources groupées par équipe : Synchroniser lance toutes celles de l’équipe.
+  await page.getByRole('region', { name: 'Compétition A (Compétition)' }).getByRole('button', { name: 'Synchroniser', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Synchronisation réussie' })).toContainText('Synchronisation réussie');
   await page.getByRole('button', { name: 'Gymnases FFVB', exact: true }).click();
   await page.getByRole('button', { name: 'Associer un gymnase FFVB' }).click();
@@ -200,7 +207,10 @@ test('création par URL et avertissement des équipes sans source', async ({ pag
   await page.getByLabel('URL du calendrier FFVB').fill('https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTIDF92&poule=BRC');
   await page.getByLabel('Fréquence de la nouvelle source (jours)').fill('7');
   await page.getByRole('button', { name: 'Créer depuis l’URL' }).click();
-  await expect(page.getByRole('heading', { name: 'LSO COLOMBES n°6' })).toBeVisible();
+  // La source créée apparaît sous son équipe, dépliée, titrée par sa compétition.
+  const team = page.getByRole('region', { name: 'Compétition A (Compétition)' });
+  await expect(team.getByRole('heading', { name: 'PTIDF92 · BRC' })).toBeVisible();
+  await expect(team.getByText('LSO COLOMBES n°6')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Équipes sans source FFVB' })).toHaveCount(0);
   expect(mutations.find((item) => item.path === '/ffvb/sources')?.body.interval_days).toBe(7);
 });

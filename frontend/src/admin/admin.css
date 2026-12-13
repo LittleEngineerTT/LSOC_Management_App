@@ -1325,3 +1325,30 @@
 .team-card .admin-form {
   margin: 0 0 14px;
 }
+
+/* FFVB > Sources : une carte par équipe, ses compétitions dépliées en dessous. */
+.admin-source-toggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.admin-source-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.admin-source-items {
+  margin: 8px 0 0 24px;
+}
+.admin-source-tabs {
+  margin: 16px 0 12px;
+}
+.admin-source-header {
+  cursor: pointer;
+}
+.admin-source-header:hover {
+  border-color: #b9c8d4;
+}

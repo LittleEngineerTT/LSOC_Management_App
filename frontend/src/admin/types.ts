@@ -83,6 +83,8 @@ export interface Source {
   next_check_at: string;
   last_success_at: string | null;
   last_error: string | null;
+  /** Intitulé FFVB de la compétition ; absent avant le premier relevé. */
+  standings_title?: string | null;
 }
 export interface Mapping {
   id: string;
