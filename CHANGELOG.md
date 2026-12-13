@@ -4,6 +4,38 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.7.6] - 2026-12-08
+
+### Ajouté
+
+- **Mise à jour automatique** : après un déploiement, les pages déjà ouvertes se rechargent seules
+  au premier moment calme. Une saisie en cours les retient 5 minutes au plus sans activité, avec
+  un bandeau « Mettre à jour ». Les pages ouvertes avant cette version doivent être rechargées
+  une dernière fois.
+- **Annulation d’un événement ou d’un match** dans les deux semaines : notification et e-mail aux
+  référents, aux coachs et joueurs de l’équipe, aux inscrits et aux personnes qui le suivent, une
+  fois par annulation. Annulé plus tôt, il est annoncé à l’équipe 14 jours avant ; rétabli, toute
+  l’équipe l’apprend.
+- **Événements à risque** : l’accueil liste les événements en conflit ou annulés des deux
+  prochaines semaines, ceux de ses équipes pour un coach, tout le club pour un administrateur.
+- **E-mails d’administration** : chaque administrateur choisit dans son profil les sujets reçus
+  par e-mail ; tout reste visible dans l’application.
+- **Licences** : une équipe choisie, un bouton ouvre tous ses PDF, que l’on parcourt avec des
+  flèches ; les adhérents sans PDF sont listés.
+
+### Modifié
+
+- **Conflits** : les coachs de l’équipe sont aussi prévenus d’un conflit dans les deux semaines,
+  jamais les joueurs.
+- **Moins d’alertes entre administrateurs** : une modification, une annulation, un conflit levé ou
+  un dépassement de capacité forcé par l’un d’eux n’est plus signalé aux autres. Ce qui reste à
+  traiter (nouveau conflit, référent à réattribuer, doublon de compte) l’est toujours.
+
+### Migrations
+
+- `0042_admin_email_topics` et `0043_cancel_notified`. Les annulations déjà proches au moment du
+  déploiement ne déclenchent aucun envoi.
+
 ## [0.7.5] - 2026-12-04
 
 ### Ajouté
@@ -427,6 +459,7 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 
 Première version en production.
 
+[0.7.6]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/LittleEngineerTT/LSOC_Management_App/compare/v0.7.2...v0.7.3
