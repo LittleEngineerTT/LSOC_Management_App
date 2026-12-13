@@ -26,6 +26,9 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
   connexion, et l’envoi des SMS parmi les prestataires techniques.
 - **Contrat OpenAPI** (`backend/openapi.json`) régénéré, avec les routes des versions précédentes
   qui y manquaient.
+- **Documentation de l’API** : Swagger est servi à `/api/docs` (ReDoc à `/api/redoc`, contrat à
+  `/api/openapi.json`) pour être joignable en production, où seul `/api` atteint l’API ; `/docs`
+  et `/openapi.json` y redirigent.
 
 ### Déploiement
 

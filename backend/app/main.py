@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
@@ -30,6 +30,11 @@ app = FastAPI(
     title="LSOC Management API",
     version="1.0.0",
     description="Planning du club, occupation des gymnases et synchronisation FFVB.",
+    # Sous /api, seul chemin que le reverse proxy de production transmet à l’API ; /docs et
+    # /openapi.json y redirigent (ici, et dans le nginx du frontend en production).
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
     openapi_tags=[
         {"name": "Authentification"},
         {"name": "Comptes"},
@@ -55,6 +60,16 @@ def integrity_error(request: Request, error: IntegrityError) -> JSONResponse:
         status_code=409,
         content={"detail": "Conflit de données : doublon ou ressource encore utilisée"},
     )
+
+
+@app.get("/docs", include_in_schema=False)
+def docs_redirect() -> RedirectResponse:
+    return RedirectResponse("/api/docs")
+
+
+@app.get("/openapi.json", include_in_schema=False)
+def openapi_redirect() -> RedirectResponse:
+    return RedirectResponse("/api/openapi.json")
 
 
 @app.get("/api/v1/health", response_model=Status, tags=["Santé"])

@@ -75,7 +75,7 @@ with log_path.open('w') as log:
             login = client.post('/api/v1/auth/second-factor/verify', json={'code': codes[-1]})
             assert login.status_code == 200, login.text
             assert client.get('/api/v1/events').status_code == 200
-            assert client.get('/openapi.json').json()['info']['version'] == '1.0.0'
+            assert client.get('/api/openapi.json').json()['info']['version'] == '1.0.0'
             client.headers['X-CSRF-Token'] = login.json()['csrf_token']
             assert client.post('/api/v1/auth/logout').status_code == 204
             assert client.get('/api/v1/events').status_code == 401

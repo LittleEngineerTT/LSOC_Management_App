@@ -6,7 +6,12 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { '/api': 'http://127.0.0.1:8000' },
+    // /docs et /openapi.json : redirigés par l’API vers /api/docs et /api/openapi.json.
+    proxy: {
+      '/api': 'http://127.0.0.1:8000',
+      '/docs': 'http://127.0.0.1:8000',
+      '/openapi.json': 'http://127.0.0.1:8000',
+    },
   },
   test: {
     environment: 'jsdom',

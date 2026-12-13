@@ -1,6 +1,6 @@
 # Contrat API V1 pour le frontend
 
-La source des schémas est [backend/openapi.json](../backend/openapi.json), également exposée par l’API à `/openapi.json`. Swagger se trouve à `/docs`. Les routes métier commencent par `/api/v1`. JSON, interface métier française, dates ISO 8601 avec fuseau, identifiants opaques sous forme de chaînes. Les dates sans fuseau sont rejetées. Les horaires doivent être affichés dans Europe/Paris.
+La source des schémas est [backend/openapi.json](../backend/openapi.json), également exposée par l’API à `/api/openapi.json`. Swagger se trouve à `/api/docs`, ReDoc à `/api/redoc` ; `/docs` et `/openapi.json` y redirigent, en production comme en local. Les routes métier commencent par `/api/v1`. JSON, interface métier française, dates ISO 8601 avec fuseau, identifiants opaques sous forme de chaînes. Les dates sans fuseau sont rejetées. Les horaires doivent être affichés dans Europe/Paris.
 
 ## Connexion et erreurs
 

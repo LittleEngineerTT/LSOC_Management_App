@@ -25,8 +25,8 @@ docker compose exec api lsoc seed-demo --admin-username votre-identifiant
 
 Cette commande ajoute une section, un gymnase de trois terrains, une équipe, un entraînement et la configuration FFVB fournie. Les données portent le préfixe « Démonstration ». La source FFVB reste désactivée jusqu’à configuration explicite afin d’éviter un import automatique dans un gymnase fictif. La commande peut être relancée sans dupliquer ces données.
 
-- API et Swagger : http://localhost:8000/docs
-- Contrat : http://localhost:8000/openapi.json
+- API et Swagger : http://localhost:8000/api/docs (`/docs` y redirige)
+- Contrat : http://localhost:8000/api/openapi.json
 - Santé PostgreSQL/API : http://localhost:8000/api/v1/health
 - Boîte de réception des e-mails de développement : http://localhost:8025
 - S3 simulé (S3Mock) des PDF de licence : http://localhost:9090/lsoc-licences
