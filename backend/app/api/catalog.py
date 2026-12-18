@@ -158,7 +158,7 @@ def update_gym(identifier: str, body: GymInput, db: DB, actor: Admin) -> Gymnasi
 
         # Le rattachement automatique des matchs à domicile dépend du nom du gymnase.
         remap_venues(db)
-    alert_capacity(db, identifier)
+    alert_capacity(db, identifier, actor)
     return value
 
 

@@ -82,6 +82,15 @@ def follow_capacity(db: Session, gym: Gymnasium) -> None:
     ):
         event.courts = gym.capacity
         event.version += 1
+    # Indisponibilités « tout le gymnase » : la fermeture reste totale.
+    for block in db.scalars(
+        select(AvailabilityBlock).where(
+            AvailabilityBlock.gymnasium_id == gym.id,
+            AvailabilityBlock.whole_gym.is_(True),
+            AvailabilityBlock.courts != gym.capacity,
+        )
+    ):
+        block.courts = gym.capacity
 
 
 def lock_planning(db: Session) -> None:
@@ -190,6 +199,7 @@ def set_cancellation(
         event.cancel_reason = reason or manual_reason(event, actor)
         event.cancel_note = ""
         clear_conflict(event)
+        event.overbooked = False
     else:
         clear_cancellation(event)
     event.version += 1
@@ -245,7 +255,7 @@ def sync_conflict(db: Session, event: Event, actor: User | None, record: bool = 
         revision(db, event, actor, before, action, origin="unavailability")
     db.flush()
     if raised and block is not None:
-        event_conflicted(db, event, block)
+        event_conflicted(db, event, block, actor.id if actor else None)
     elif lifted:
         conflict_lifted(db, event, actor.id if actor else None)
         if record:
@@ -278,7 +288,7 @@ def refresh_conflicts(
     ):
         sync_conflict(db, event, actor)
     for gym_id in gym_ids if alert else []:
-        alert_capacity(db, gym_id)
+        alert_capacity(db, gym_id, actor)
 
 
 def check_capacity(db: Session, event: Event, actor: User | None, force: bool) -> bool:
@@ -286,19 +296,25 @@ def check_capacity(db: Session, event: Event, actor: User | None, force: bool) -
     # L’indisponibilité l’emporte : l’événement passe en conflit plutôt que d’être refusé ; un
     # événement déplacé hors de l’indisponibilité en sort.
     if sync_conflict(db, event, actor, record=False):
+        event.overbooked = False
         return False
     if event.cancelled or not event.gymnasium_id:
+        event.overbooked = False
         return False
     segments = availability(db, event.gymnasium_id, event.starts_at, event.ends_at).segments
     conflicts = [s.model_dump(mode="json") for s in segments if s.excess > 0]
+    # Il tient dans le gymnase : un conflit de capacité passé se lève.
+    event.overbooked = bool(conflicts) and event.overbooked
     if conflicts:
         # Un match FFVB passe toujours : le dépassement est signalé aux administrateurs.
         if not event.ffvb_match_id and (
             not force or (actor is not None and "admin" not in actor.roles)
         ):
             raise HTTPException(409, {"code": "capacity_exceeded", "segments": conflicts})
-        # Dépassement confirmé par un administrateur : choix assumé, visible dans les conflits.
+        # Dépassement confirmé par un administrateur : l’événement passe en conflit, visible dans
+        # le planning et dans l’onglet Conflits, d’où il peut être ignoré.
         if not event.ffvb_match_id:
+            event.overbooked = True
             return True
         admins(
             db,
@@ -306,6 +322,7 @@ def check_capacity(db: Session, event: Event, actor: User | None, force: bool) -
             "capacity_conflict",
             f"Capacité dépassée : {event.title}",
             event.id,
+            actor_id=actor.id if actor else None,
         )
         # Les matchs pris dans le dépassement sont signalés eux aussi, sans être annulés.
         for match in db.scalars(
@@ -324,11 +341,12 @@ def check_capacity(db: Session, event: Event, actor: User | None, force: bool) -
                 "capacity_conflict",
                 f"Capacité dépassée : {match.title}",
                 match.id,
+                actor_id=actor.id if actor else None,
             )
     return bool(conflicts)
 
 
-def alert_capacity(db: Session, gym_id: str) -> None:
+def alert_capacity(db: Session, gym_id: str, actor: User | None = None) -> None:
     for event in db.scalars(select(Event).where(Event.gymnasium_id == gym_id, occupying())):
         if any(s.excess for s in availability(db, gym_id, event.starts_at, event.ends_at).segments):
             admins(
@@ -337,6 +355,7 @@ def alert_capacity(db: Session, gym_id: str) -> None:
                 "capacity_conflict",
                 f"Capacité dépassée : {event.title}",
                 event.id,
+                actor_id=actor.id if actor else None,
             )
 
 
@@ -855,7 +874,8 @@ def search_slots(db: Session, query: SlotSearchInput, current: datetime) -> list
                 candidate = start
                 while candidate <= latest:
                     if candidate >= current and all(
-                        segment.occupied + query.courts <= gym.capacity
+                        segment.occupied + (gym.capacity if query.whole_gym else query.courts)
+                        <= gym.capacity
                         for segment in capacity_segments(
                             gym.capacity, candidate, candidate + duration, reservations
                         )

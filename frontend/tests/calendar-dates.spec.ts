@@ -58,15 +58,13 @@ async function prepare(page: Page) {
     if (path === '/events/local') return reply(events[0]);
     if (path.endsWith('/registrations')) return reply({ open: false, eligible: false, registrations: [], count: 0, limit: null });
     if (path.endsWith('/history')) return reply([]);
-    if (path === '/availability-blocks') {
-      if (method === 'POST') {
-        expect(request.headers()['x-csrf-token']).toBe('test-csrf');
-        const block = { id: 'block', ...body };
-        blocks.push(block);
-        return reply(block, 201);
-      }
-      return reply(blocks);
+    if (path === '/availability-block-groups' && method === 'POST') {
+      expect(request.headers()['x-csrf-token']).toBe('test-csrf');
+      const created = (body.gymnasium_ids as string[]).map((gymnasium_id) => ({ id: `block-${gymnasium_id}`, group_id: 'group', gymnasium_id, ...body }));
+      blocks.push(...created);
+      return reply(created, 201);
     }
+    if (path === '/availability-blocks') return reply(blocks);
     if (path === '/gymnasiums/g/availability') return reply({ capacity: 3, segments: [{ starts_at: url.searchParams.get('starts_at'), ends_at: url.searchParams.get('ends_at'), occupied: 1, available: 2, excess: 0 }] });
     if (path === '/ffvb/club') return reply({ club_code: '0926620' });
     if (path === '/ffvb/defaults') return reply({ before_minutes: 75, after_minutes: 150, courts: 3 });
@@ -82,7 +80,7 @@ test('les calendriers Début et Fin d’une indisponibilité : date française e
   await expect(page.getByLabel('Gymnase à consulter')).toHaveCount(0);
   await page.getByRole('button', { name: 'Ajouter une indisponibilité' }).click();
   await page.getByLabel('Motif', { exact: true }).fill('Travaux');
-  await page.getByLabel('Gymnase', { exact: true }).selectOption('g');
+  await page.getByRole('group', { name: 'Gymnases' }).getByRole('checkbox').last().check();
   // Date et heure dans le même calendrier ; la saisie affiche les deux.
   await pickDateTime(page, 'Début', '2026-10-20', '19', '45');
   await expect(page.getByLabel('Début (Europe/Paris)', { exact: true })).toHaveValue('20/10/2026 19:45');
@@ -91,7 +89,7 @@ test('les calendriers Début et Fin d’une indisponibilité : date française e
   await expect(page.getByLabel('Fin (Europe/Paris)', { exact: true })).toHaveValue('20/10/2026 21:00');
   await page.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Travaux' })).toBeVisible();
-  expect(calls.find((item) => item.path === '/availability-blocks' && item.method === 'POST')?.body).toMatchObject({ starts_at: '2026-10-20T17:45:00.000Z', ends_at: '2026-10-20T19:00:00.000Z' });
+  expect(calls.find((item) => item.path === '/availability-block-groups' && item.method === 'POST')?.body).toMatchObject({ gymnasium_ids: ['g'], starts_at: '2026-10-20T17:45:00.000Z', ends_at: '2026-10-20T19:00:00.000Z' });
 });
 
 test('calendrier semaine et mois : couleurs, filtres, sélection et détail conservé', async ({ page }) => {

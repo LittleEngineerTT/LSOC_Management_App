@@ -6,6 +6,8 @@ const tabs = [
   { id: 'club', title: 'Planning du club' },
   // Recherche de créneau : un onglet loupe, réservé aux adhérents connectés.
   { id: 'recherche', title: 'Recherche de créneau' },
+  // Brouillons de planning, réservés aux administrateurs.
+  { id: 'brouillons', title: 'Brouillons' },
 ] as const;
 type Tab = (typeof tabs)[number]['id'];
 
@@ -28,13 +30,18 @@ function tabLink(search: URLSearchParams, tab: Tab): string {
 export function PlanningApp({
   club,
   finder,
+  drafts,
 }: {
   club: ReactNode;
   /** Recherche de créneau ; absente pour un invité. */
   finder?: ReactNode;
+  /** Brouillons de planning ; présents pour un administrateur seulement. */
+  drafts?: ReactNode;
 }) {
   const [search] = useSearchParams();
-  const visible = tabs.filter((item) => item.id !== 'recherche' || finder);
+  const visible = tabs.filter(
+    (item) => (item.id !== 'recherche' || finder) && (item.id !== 'brouillons' || drafts),
+  );
   const tab: Tab = visible.find((item) => item.id === search.get('onglet'))?.id ?? tabs[0].id;
   // Un seul onglet : pas de barre d’onglets.
   if (visible.length < 2) return <>{club}</>;
@@ -57,6 +64,7 @@ export function PlanningApp({
       <div key={tab}>
         {tab === 'club' && club}
         {tab === 'recherche' && finder}
+        {tab === 'brouillons' && drafts}
       </div>
     </>
   );

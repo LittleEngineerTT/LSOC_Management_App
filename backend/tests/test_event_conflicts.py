@@ -168,3 +168,28 @@ def test_gym_conflicts_close_in_time_form_one_group(admin: TestClient) -> None:
     shown = {item['event']['id'] for item in admin.get('/api/v1/event-conflicts').json()}
     assert not {later['id'], other['id']} & shown
     assert first['id'] in shown
+
+
+def test_a_forced_overrun_puts_the_event_in_conflict_until_ignored(admin: TestClient) -> None:
+    section, gym = setup_planning(admin, capacity=3)
+    first = admin.post('/api/v1/events', json=payload(section, gym, start=at(18), end=at(20))).json()
+    assert first['overbooked'] is False
+    # Sans forçage, le dépassement est refusé ; forcé, l’événement est créé en conflit.
+    assert admin.post('/api/v1/events', json=payload(section, gym, start=at(19), end=at(21))).status_code == 409
+    forced = admin.post('/api/v1/events?force=true', json=payload(section, gym, start=at(19), end=at(21))).json()
+    assert (forced['overbooked'], forced['cancelled'], forced['conflict']) == (True, False, False)
+    # Il occupe toujours ses terrains : l’autre événement reste en dépassement.
+    listing = {item['event']['id']: item for item in admin.get('/api/v1/event-conflicts').json()}
+    assert {first['id'], forced['id']} <= set(listing)
+    # Ignoré depuis l’administration : il quitte le statut « Conflit ».
+    ignored = admin.post(f"/api/v1/event-conflicts/{forced['id']}/ignore", json={'signature': listing[forced['id']]['signature']})
+    assert ignored.status_code == 200, ignored.text
+    assert admin.get(f"/api/v1/events/{forced['id']}").json()['overbooked'] is False
+    # Le conflit rétabli dans la liste le repasse en conflit, le dépassement durant toujours.
+    assert admin.delete(f"/api/v1/event-conflicts/{forced['id']}/ignore").status_code == 204
+    current = admin.get(f"/api/v1/events/{forced['id']}").json()
+    assert current['overbooked'] is True
+    # Déplacé là où il tient, le conflit se lève seul.
+    moved = admin.patch(f"/api/v1/events/{forced['id']}", json={'base_version': current['version'], 'changes': {'starts_at': at(21), 'ends_at': at(22)}})
+    assert moved.status_code == 200, moved.text
+    assert moved.json()['overbooked'] is False

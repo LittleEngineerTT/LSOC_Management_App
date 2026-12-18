@@ -359,9 +359,12 @@ def admins(
     link: str | None = None,
     body: str = "",
     blocks: list[Block] | None = None,
+    actor_id: str | None = None,
 ) -> None:
+    """Prévient chaque administrateur ; `actor_id`, l’auteur d’une action de planning, n’est pas
+    prévenu de ce qu’il vient de faire."""
     for user in db.scalars(select(User).where(User.active.is_(True))):
-        if "admin" in user.roles:
+        if "admin" in user.roles and user.id != actor_id:
             notify(
                 db,
                 user,
@@ -503,15 +506,20 @@ def conflict_recipients(db: Session, event: Event) -> list[tuple[User, bool, boo
     return result
 
 
-def event_conflicted(db: Session, event: Event, block: AvailabilityBlock) -> None:
+def event_conflicted(
+    db: Session, event: Event, block: AvailabilityBlock, actor_id: str | None = None
+) -> None:
     """Événement passé en conflit : les administrateurs, renvoyés vers l’onglet Conflits, et les
-    référents sont invités à le déplacer, le reporter ou l’annuler."""
+    référents sont invités à le déplacer, le reporter ou l’annuler. L’auteur de l’action qui le
+    met en conflit n’en est pas prévenu."""
     day = event.starts_at.astimezone(PARIS).strftime("%d/%m/%Y")
     body = (
         f"Le gymnase est indisponible sur ce créneau ({block.title}). L’événement n’est pas "
         "annulé : il est à déplacer, à reporter ou à annuler. Ses membres ne sont pas prévenus."
     )
     for user, is_admin, send in conflict_recipients(db, event):
+        if user.id == actor_id:
+            continue
         notify(
             db,
             user,
@@ -534,12 +542,13 @@ def by_admin(db: Session, actor_id: str | None) -> bool:
 
 def conflict_lifted(db: Session, event: Event, actor_id: str | None) -> None:
     """Conflit levé (indisponibilité supprimée, réduite ou événement déplacé) : les mêmes
-    comptes en sont prévenus, sauf les administrateurs si l’un d’eux l’a levé."""
+    comptes en sont prévenus, sauf les administrateurs si l’un d’eux l’a levé, et jamais son
+    auteur."""
     done = by_admin(db, actor_id)
     staff = event_coaches(db, event)
     day = event.starts_at.astimezone(PARIS).strftime("%d/%m/%Y")
     for user, _, send in conflict_recipients(db, event):
-        if done and user.id not in staff:
+        if (done and user.id not in staff) or user.id == actor_id:
             continue
         notify(
             db,
@@ -601,7 +610,8 @@ def event_deleted(db: Session, event: Event, actor_id: str | None) -> None:
 def changed_recipients(
     db: Session, event: Event, actor_id: str | None, kind: str = "event_changed"
 ) -> dict[str, bool]:
-    """Destinataires d’une modification, avec l’envoi ou non d’un e-mail à chacun."""
+    """Destinataires d’une modification, avec l’envoi ou non d’un e-mail à chacun ; son auteur
+    n’en fait jamais partie."""
     followed = set(
         db.scalars(
             select(Follow.user_id).where(
@@ -620,9 +630,9 @@ def changed_recipients(
     for user in db.scalars(select(User).where(User.active.is_(True))):
         is_ref = user.id in event.referent_ids
         is_admin = "admin" in user.roles and tell_admins
-        if user.id not in followed and not is_ref and not is_admin:
+        if user.id == actor_id or (user.id not in followed and not is_ref and not is_admin):
             continue
-        recipients[user.id] = user.id != actor_id and bool(
+        recipients[user.id] = bool(
             (user.id in followed and user.followed_email)
             or (is_ref and user.referent_email)
             or (is_admin and admin_wants(user, kind))
@@ -691,8 +701,10 @@ def team_notice(
     recipients = changed_recipients(db, event, actor_id, kind)
     members = event_members(db, event)
     for user in db.scalars(select(User).where(User.id.in_(list(members)), User.active.is_(True))):
+        if user.id == actor_id:
+            continue
         wanted = user.followed_email or (members[user.id] and user.referent_email)
-        recipients[user.id] = recipients.get(user.id, False) or (user.id != actor_id and wanted)
+        recipients[user.id] = recipients.get(user.id, False) or bool(wanted)
     day = event.starts_at.astimezone(PARIS).strftime("%d/%m/%Y")
     label = "Match" if event.kind == "match" else "Événement"
     for user_id, send in recipients.items():

@@ -46,6 +46,13 @@ async function prepare(page: Page) {
       const user = collections['/users']?.find((item) => path.includes(String(item.id)));
       return reply({ user, invitation_token: 'new-secret', invitation_url: 'http://localhost:5173/activate?token=new-secret' });
     }
+    // Indisponibilité de plusieurs gymnases : une par gymnase, réunies dans un groupe.
+    if (path === '/availability-block-groups' && method === 'POST') {
+      const group = `group-${++serial}`;
+      const created = (body.gymnasium_ids as string[]).map((gymnasium_id) => ({ id: `block-${++serial}`, group_id: group, gymnasium_id, title: body.title, starts_at: body.starts_at, ends_at: body.ends_at, courts: body.courts ?? 3, whole_gym: body.whole_gym }));
+      collections['/availability-blocks'] = [...(collections['/availability-blocks'] ?? []), ...created];
+      return reply(created, 201);
+    }
     const base = Object.keys(collections).find((key) => path === key || path.startsWith(`${key}/`)) ?? path;
     const entries = collections[base] ?? [];
     if (path.endsWith('/assignments') || path.includes('/assignments/')) {
@@ -138,12 +145,14 @@ test('indisponibilités en heure de Paris', async ({ page }) => {
   await tab(page, 'Indisponibilités');
   await page.getByRole('button', { name: 'Ajouter une indisponibilité' }).click();
   await page.getByLabel('Motif', { exact: true }).fill('Travaux');
-  await page.getByLabel('Gymnase', { exact: true }).selectOption('gym-1');
+  await page.getByRole('group', { name: 'Gymnases' }).getByLabel('Paré').check();
   await page.getByLabel('Début (Europe/Paris)').fill('2026-10-20T18:00');
   await page.getByLabel('Fin (Europe/Paris)').fill('2026-10-20T20:00');
   await page.getByRole('button', { name: 'Créer', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Travaux', exact: true })).toBeVisible();
-  expect(mutations.find((item) => item.path === '/availability-blocks')?.body.starts_at).toBe('2026-10-20T16:00:00.000Z');
+  const created = mutations.find((item) => item.path === '/availability-block-groups')?.body;
+  expect(created?.starts_at).toBe('2026-10-20T16:00:00.000Z');
+  expect(created?.gymnasium_ids).toEqual(['gym-1']);
   // Plus de consultation des disponibilités dans cet onglet.
   await expect(page.getByLabel('Gymnase à consulter')).toHaveCount(0);
 });

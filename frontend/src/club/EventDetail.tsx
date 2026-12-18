@@ -144,11 +144,15 @@ function EventBody({
   onChanged: () => void;
   onDeleted: () => void;
 }) {
-  const { admin, account } = useClub();
+  const { admin, account, api, draft } = useClub();
   const place = usePlace();
   const sectionNames = useSectionNames();
   const teamNames = useTeamNames();
   const referent = event.referent_ids.includes(account.id);
+  // Brouillon : seuls la modification, l’annulation et la suppression ont un sens ; un
+  // événement réel peut retrouver ses valeurs du vrai planning.
+  const revert = useRequest();
+  const created = !!draft && event.id.startsWith('draft-');
   const [history, setHistory] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -215,23 +219,46 @@ function EventBody({
         </div>
       </dl>
       {event.ffvb_match_id && <MatchState event={event} />}
-      {(registrationOpen(event) || event.registration_count > 0) && (
+      {!draft && (registrationOpen(event) || event.registration_count > 0) && (
         <Registrations event={event} onChanged={onChanged} />
       )}
+      {draft && (
+        <p className="admin-hint">
+          {created
+            ? 'Créé dans ce brouillon : il rejoindra le planning à la fusion.'
+            : 'Dans ce brouillon, les modifications restent hors du vrai planning jusqu’à la fusion, sans notification.'}
+        </p>
+      )}
+      <ErrorNotice message={revert.error} />
       <div className="admin-actions club-detail-actions">
-        <FollowButtons event={event} />
+        {!draft && <FollowButtons event={event} />}
         {(admin || referent) && (
           <button type="button" className="admin-button primary" onClick={onEdit}>
             {admin || event.direct_edit ? 'Modifier' : 'Proposer une modification'}
           </button>
         )}
+        {draft && !created && (
+          <button
+            type="button"
+            className="admin-button"
+            disabled={revert.pending}
+            onClick={() =>
+              void revert.run(async (signal) => {
+                await api.request(`/events/${event.id}/revert`, 'POST', {}, signal);
+                onChanged();
+              })
+            }
+          >
+            Revenir au vrai planning
+          </button>
+        )}
         {/* L’historique est réservé aux administrateurs et aux référents de l’événement. */}
-        {(admin || referent) && (
+        {!draft && (admin || referent) && (
           <button type="button" className="admin-button" onClick={() => setHistory(!history)}>
             {history ? 'Masquer l’historique' : 'Historique'}
           </button>
         )}
-        {staff && (
+        {staff && !draft && (
           <button
             type="button"
             className="admin-button"
@@ -243,7 +270,7 @@ function EventBody({
             Faire une demande
           </button>
         )}
-        {(admin || referent) && (
+        {(admin || referent) && !created && (
           <button type="button" className="admin-button" onClick={() => setCancelling(true)}>
             {event.cancelled ? 'Rétablir' : 'Annuler l’événement'}
           </button>
@@ -279,8 +306,8 @@ function EventBody({
           }}
         />
       )}
-      <Questions event={event} />
-      {history && (admin || referent) && <History event={event} onChanged={onChanged} />}
+      {!draft && <Questions event={event} />}
+      {!draft && history && (admin || referent) && <History event={event} onChanged={onChanged} />}
     </>
   );
 }
@@ -299,6 +326,14 @@ function CancelReason({ event }: { event: Event }) {
         <strong>Événement en conflit</strong> · Gymnase indisponible
         {event.conflict_note ? ` : ${event.conflict_note}` : ''}. L’événement n’est pas annulé : il
         reste à déplacer, reporter ou annuler.
+      </p>
+    );
+  if (!event.cancelled && event.overbooked)
+    return (
+      <p className="admin-notice club-conflict-reason" role="status">
+        <strong>Événement en conflit</strong> · Capacité du gymnase dépassée, forcée par un
+        administrateur. L’événement a lieu ; le conflit s’ignore depuis Administration &gt;
+        Conflits.
       </p>
     );
   if (!event.cancelled) return null;

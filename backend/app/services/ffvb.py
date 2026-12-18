@@ -331,6 +331,7 @@ def apply_official(
                 f"Gymnase FFVB à associer : {event.location}",
                 event.id,
                 link="/app/administration?tab=ffvb&vue=mappings",
+                actor_id=actor.id if actor else None,
             )
     return changed
 

@@ -52,7 +52,8 @@ export function useWeek(): string {
 }
 
 export function PlanningPage() {
-  const { api, admin, account, sections, teams, gymnasiums, follows, assignments } = useClub();
+  const { api, admin, account, sections, teams, gymnasiums, follows, assignments, draft } =
+    useClub();
   const coached = useCoachedTeams();
   // Un coach voit toujours le bouton ; le formulaire exige une équipe dont il est référent
   // ou à laquelle il est rattaché comme coach. Un référent d’équipe le voit aussi.
@@ -76,7 +77,8 @@ export function PlanningPage() {
   const cancelled = search.get('annules') !== '0';
   // « Mon planning » : séances de mes équipes ou ouvertes à leur inscription, favoris,
   // ceux dont je suis référent ou que j’encadre comme coach, et ceux où je suis inscrit.
-  const mine = search.get('mon') === '1';
+  // Un brouillon montre le planning de tout le club : ni « Mon planning », ni export, ni demandes.
+  const mine = !draft && search.get('mon') === '1';
   // Créneau choisi dans la recherche de créneau : la création s’ouvre, préremplie.
   const slotStart = search.get('creneau_debut');
   const preset: SlotPreset | undefined = slotStart
@@ -170,15 +172,17 @@ export function PlanningPage() {
   return (
     <>
       <PanelHeading
-        title="Planning du club"
+        title={draft ? 'Planning du brouillon' : 'Planning du club'}
         description={
           selectedGym
             ? `Occupation des terrains et disponibilités du gymnase ${selectedGym.name}, créneau par créneau.`
-            : 'Entraînements, matchs et activités des sections en calendrier.'
+            : draft
+              ? 'Le vrai planning, avec les modifications de ce brouillon ; rien n’est notifié avant la fusion.'
+              : 'Entraînements, matchs et activités des sections en calendrier.'
         }
       >
-        {wide && exporter}
-        {admin && selectedGym && (
+        {wide && !draft && exporter}
+        {admin && selectedGym && !draft && (
           <Link className="admin-button" to="/app/administration?tab=blocks">
             Gérer les indisponibilités
           </Link>
@@ -251,14 +255,16 @@ export function PlanningPage() {
       )}
       {notice && <Notice>{notice}</Notice>}
       <div className="admin-toolbar">
-        <label className="club-check">
-          <input
-            type="checkbox"
-            checked={mine}
-            onChange={(change) => filter('mon', change.target.checked ? '1' : '')}
-          />
-          Mon planning
-        </label>
+        {!draft && (
+          <label className="club-check">
+            <input
+              type="checkbox"
+              checked={mine}
+              onChange={(change) => filter('mon', change.target.checked ? '1' : '')}
+            />
+            Mon planning
+          </label>
+        )}
         <label>
           Section
           <select value={section} onChange={(change) => filter('section', change.target.value)}>
@@ -299,7 +305,7 @@ export function PlanningPage() {
         </label>
       </div>
       {selectedGym ? <GymCalendarLegend mode={mode} /> : <CalendarLegend />}
-      <CalendarNavigation mode={mode} anchor={anchor} actions={!wide && exporter} />
+      <CalendarNavigation mode={mode} anchor={anchor} actions={!wide && !draft && exporter} />
       <LoadState result={result} />
       {mine && <LoadState result={registrations} />}
       {visible && selectedGym && (
@@ -325,7 +331,7 @@ export function PlanningPage() {
           }
         />
       )}
-      <CoachEventRequests revision={requestRevision} />
+      {!draft && <CoachEventRequests revision={requestRevision} />}
       {mine && <MyRequests />}
       <DetailHost onChanged={result.reload} />
     </>

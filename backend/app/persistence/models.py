@@ -311,6 +311,11 @@ class AvailabilityBlock(Identity, Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     courts: Mapped[int] = mapped_column(Integer)
+    # Indisponibilités créées ensemble pour plusieurs gymnases (jour férié…) : elles se
+    # modifient et se suppriment d’un bloc. Une indisponibilité seule forme son propre groupe.
+    group_id: Mapped[str] = mapped_column(String(36), default=uid, index=True)
+    # Tout le gymnase : `courts` suit sa capacité, même si elle change.
+    whole_gym: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class EventSeries(Identity, Base):
@@ -374,6 +379,10 @@ class Event(Identity, Base):
     conflict: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Titre de l’indisponibilité en cause.
     conflict_note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    # Dépassement de capacité forcé par un administrateur : l’événement a lieu et occupe ses
+    # terrains, mais reste en conflit jusqu’à ce qu’il tienne dans le gymnase, soit annulé, ou
+    # que le conflit soit ignoré depuis l’administration.
+    overbooked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Motif de l’annulation : capacity, admin ou referent (unavailability avant les conflits) ;
     # vide sinon.
     cancel_reason: Mapped[str] = mapped_column(String(20), default="", server_default="")
@@ -780,3 +789,49 @@ class ClubSettings(Base):
 def listed(column: InstrumentedAttribute[list[str]], value: str) -> ColumnElement[bool]:
     """Liste JSON (référents, sections…) qui contient `value`."""
     return cast(column, JSONB).contains([value])
+
+
+class Draft(Identity, Base):
+    """Brouillon de planning d’un administrateur, sur une période : ses modifications restent
+    hors du vrai planning, sans notification, jusqu’à leur fusion en une fois."""
+
+    __tablename__ = "drafts"
+    __table_args__ = (CheckConstraint("ends_on >= starts_on", name="drafts_period_check"),)
+    title: Mapped[str] = mapped_column(String(200))
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    created_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL", onupdate="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    # Fusionné : archivé en lecture seule, avec ce qui a été appliqué.
+    merged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    merged_by_name: Mapped[str | None] = mapped_column(String(80))
+    merge_summary: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON)
+
+
+class DraftChange(Identity, Base):
+    """Une modification d’un brouillon, une seule par événement : création (`event_id` nul),
+    modification (champs changés, cumulés) ou suppression d’un événement du vrai planning."""
+
+    __tablename__ = "draft_changes"
+    __table_args__ = (
+        UniqueConstraint("draft_id", "event_id"),
+        CheckConstraint(
+            "action IN ('create','update','delete')", name="draft_changes_action_check"
+        ),
+    )
+    draft_id: Mapped[str] = mapped_column(ForeignKey("drafts.id", ondelete="CASCADE"), index=True)
+    # Événement du vrai planning ; nul pour une création.
+    event_id: Mapped[str | None] = mapped_column(String(36))
+    action: Mapped[str] = mapped_column(String(10))
+    # Création : l’événement complet ; modification : les seuls champs changés (JSON).
+    values: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    # Version de l’événement réel au premier changement : s’il a bougé depuis, la fusion le
+    # signale au lieu d’écraser.
+    base_version: Mapped[int | None] = mapped_column(Integer)
+    # Occurrences d’une même série créée dans le brouillon.
+    series_key: Mapped[str | None] = mapped_column(String(36))
+    # Modifié par une modification de série : l’occurrence ne devient pas une exception.
+    from_series: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

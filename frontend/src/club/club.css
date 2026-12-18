@@ -1331,3 +1331,23 @@ a.club-team-card:focus-visible {
   color: #142c40;
   font-weight: 650;
 }
+/* Planning > Brouillons : bandeau du brouillon ouvert, au-dessus de son planning. */
+.club-draft-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+  border-left: 4px solid #c58a1c;
+}
+.club-draft-banner .admin-actions {
+  margin: 0;
+}
+.club-drafts .club-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

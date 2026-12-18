@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONB, insert
 
 from app.api.common import DB, Actor, Admin, get
 from app.api.schemas import (
+    BlockGroupInput,
     BlockInput,
     BlockView,
     CancelInput,
@@ -34,6 +35,7 @@ from app.persistence.models import (
     Event,
     EventRevision,
     EventSeries,
+    Gymnasium,
     uid,
 )
 from app.services.events import (
@@ -133,6 +135,8 @@ def ignore_conflict(event_id: str, body: IgnoreInput, db: DB, actor: Admin) -> E
         raise HTTPException(404, "Aucun conflit pour cet événement")
     if current.signature != body.signature:
         raise HTTPException(409, "Le conflit a changé : rechargez la liste avant de l’ignorer")
+    # Dépassement forcé : ignoré, l’événement quitte le statut « Conflit ».
+    get(db, Event, event_id).overbooked = False
     ignored_at = datetime.now(UTC)
     db.execute(
         insert(ConflictIgnore)
@@ -161,8 +165,13 @@ def ignore_conflict(event_id: str, body: IgnoreInput, db: DB, actor: Admin) -> E
 
 @router.delete("/event-conflicts/{event_id}/ignore", status_code=204)
 def restore_conflict(event_id: str, db: DB, actor: Admin) -> None:
-    """Le conflit réapparaît dans la liste."""
+    """Le conflit réapparaît dans la liste ; un dépassement forcé toujours d’actualité repasse
+    l’événement en conflit."""
     db.execute(delete(ConflictIgnore).where(ConflictIgnore.event_id == event_id))
+    event = get(db, Event, event_id)
+    if event.gymnasium_id and not (event.cancelled or event.conflict or event.ffvb_match_id):
+        segments = availability(db, event.gymnasium_id, event.starts_at, event.ends_at).segments
+        event.overbooked = any(segment.excess > 0 for segment in segments)
 
 
 @router.post("/events", response_model=EventView, status_code=201)
@@ -525,6 +534,8 @@ def update_block(block_id: str, body: BlockInput, db: DB, actor: Admin) -> Avail
     gyms = sorted({value.gymnasium_id, body.gymnasium_id})
     for key, item in body.model_dump().items():
         setattr(value, key, item)
+    # Un nombre de terrains saisi remplace « tout le gymnase ».
+    value.whole_gym = False
     db.flush()
     refresh_conflicts(db, gyms, actor, value.starts_at, value.ends_at)
     return value
@@ -541,6 +552,88 @@ def remove_block(block_id: str, db: DB, actor: Admin) -> None:
     # Les événements que l’indisponibilité mettait en conflit en sortent ; plus de terrains
     # libres ne crée aucun dépassement à signaler.
     refresh_conflicts(db, [gym], actor, start, start, alert=False)
+
+
+def group_blocks(db: DB, group_id: str) -> list[AvailabilityBlock]:
+    blocks = list(
+        db.scalars(
+            select(AvailabilityBlock)
+            .where(AvailabilityBlock.group_id == group_id)
+            .order_by(AvailabilityBlock.id)
+        )
+    )
+    if not blocks:
+        raise HTTPException(404, "Indisponibilité introuvable")
+    return blocks
+
+
+def fill_block(db: DB, block: AvailabilityBlock, body: BlockGroupInput) -> None:
+    block.title, block.starts_at, block.ends_at = body.title, body.starts_at, body.ends_at
+    block.whole_gym = body.whole_gym
+    if body.whole_gym:
+        block.courts = get(db, Gymnasium, block.gymnasium_id).capacity
+    else:
+        assert body.courts is not None
+        block.courts = body.courts
+
+
+@router.post("/availability-block-groups", response_model=list[BlockView], status_code=201)
+def create_block_group(body: BlockGroupInput, db: DB, actor: Admin) -> list[AvailabilityBlock]:
+    """Une indisponibilité par gymnase choisi, réunies dans un groupe."""
+    lock_gyms(db, list(body.gymnasium_ids))
+    group = uid()
+    blocks = []
+    for gym_id in body.gymnasium_ids:
+        block = AvailabilityBlock(gymnasium_id=gym_id, group_id=group)
+        fill_block(db, block, body)
+        db.add(block)
+        blocks.append(block)
+    db.flush()
+    refresh_conflicts(db, list(body.gymnasium_ids), actor, body.starts_at, body.ends_at)
+    return blocks
+
+
+@router.put("/availability-block-groups/{group_id}", response_model=list[BlockView])
+def update_block_group(
+    group_id: str, body: BlockGroupInput, db: DB, actor: Admin
+) -> list[AvailabilityBlock]:
+    """Motif, dates, terrains et gymnases du groupe ; un gymnase retiré est libéré."""
+    lock_planning(db)
+    current = {block.gymnasium_id: block for block in group_blocks(db, group_id)}
+    lock_gyms(db, [*current, *body.gymnasium_ids])
+    removed = [gym_id for gym_id in current if gym_id not in body.gymnasium_ids]
+    start = min(block.starts_at for block in current.values())
+    for gym_id in removed:
+        db.delete(current.pop(gym_id))
+    for gym_id in body.gymnasium_ids:
+        block = current.get(gym_id)
+        if block is None:
+            block = current[gym_id] = AvailabilityBlock(gymnasium_id=gym_id, group_id=group_id)
+            # Rempli avant l’ajout : lire la capacité du gymnase écrirait sinon un bloc incomplet.
+            fill_block(db, block, body)
+            db.add(block)
+        else:
+            fill_block(db, block, body)
+    db.flush()
+    # Comme une modification pour les gymnases gardés ou ajoutés ; comme une suppression pour
+    # ceux retirés, dont les conflits se lèvent sans nouveau dépassement à signaler.
+    refresh_conflicts(db, list(body.gymnasium_ids), actor, body.starts_at, body.ends_at)
+    if removed:
+        refresh_conflicts(db, removed, actor, start, start, alert=False)
+    return [current[gym_id] for gym_id in body.gymnasium_ids]
+
+
+@router.delete("/availability-block-groups/{group_id}", status_code=204)
+def remove_block_group(group_id: str, db: DB, actor: Admin) -> None:
+    lock_planning(db)
+    blocks = group_blocks(db, group_id)
+    gyms = sorted({block.gymnasium_id for block in blocks})
+    lock_gyms(db, list(gyms))
+    start = min(block.starts_at for block in blocks)
+    for block in blocks:
+        db.delete(block)
+    db.flush()
+    refresh_conflicts(db, gyms, actor, start, start, alert=False)
 
 
 @router.get("/gymnasiums/{gymnasium_id}/availability", response_model=CapacityView)

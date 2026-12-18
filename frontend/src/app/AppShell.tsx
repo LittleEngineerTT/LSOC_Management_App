@@ -13,6 +13,7 @@ import { ClubProvider, GuestClubProvider, useClub } from '../club/context';
 import { GuestHome, GuestPlanning } from '../club/GuestPages';
 import { PlanningPage } from '../club/PlanningPage';
 import { HomePage } from '../club/HomePage';
+import { DraftsPage } from '../club/DraftsPage';
 import { PlanningApp } from '../club/PlanningApp';
 import { SlotFinder } from '../club/SlotFinder';
 import { MessagingPage } from '../club/MessagingPage';
@@ -377,7 +378,11 @@ function ClubPage({ section }: { section: string }) {
     <>
       {section === 'Accueil' && <HomePage />}
       {section === 'Planning' && (
-        <PlanningApp club={<PlanningPage />} finder={admin ? <SlotFinder /> : undefined} />
+        <PlanningApp
+          club={<PlanningPage />}
+          finder={admin ? <SlotFinder /> : undefined}
+          drafts={admin ? <DraftsPage /> : undefined}
+        />
       )}
       {section === 'Messagerie' && <MessagingPage />}
       {section === 'Mes équipes' && <MyTeamsPage />}

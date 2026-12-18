@@ -89,7 +89,7 @@ export function NotificationsPanel() {
     next.set('event', item.event_id);
     return `${location.pathname}?${next.toString()}`;
   }
-  function markRead(ids: string[], value = true) {
+  function markRead(ids: string[], value = true, next = false) {
     void request.run(async (signal) => {
       for (const id of ids) {
         await api.request(
@@ -101,6 +101,9 @@ export function NotificationsPanel() {
         setRead((previous) => new Map(previous).set(id, value));
       }
       refresh();
+      // « Tout marquer comme lu » : la liste est relue aussitôt, les non lues suivantes
+      // (au-delà des 20 affichées) prennent la place de celles qui viennent d’être lues.
+      if (next) result.refresh();
     });
   }
 
@@ -178,7 +181,13 @@ export function NotificationsPanel() {
                 type="button"
                 className="notifications-link"
                 disabled={request.pending}
-                onClick={() => markRead(unread.map((item) => item.id))}
+                onClick={() =>
+                  markRead(
+                    unread.map((item) => item.id),
+                    true,
+                    true,
+                  )
+                }
               >
                 Tout marquer comme lu
               </button>

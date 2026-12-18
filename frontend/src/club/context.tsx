@@ -67,6 +67,54 @@ interface ClubContextValue extends Club {
   guest: boolean;
   reload: () => void;
   setFollows: (follows: Follow[]) => void;
+  /** Brouillon de planning ouvert : le planning lit et modifie ce brouillon, pas le vrai. */
+  draft?: DraftInfo | null;
+}
+
+/** Brouillon de planning d’un administrateur, sur une période. */
+export interface DraftInfo {
+  id: string;
+  title: string;
+  starts_on: string;
+  ends_on: string;
+}
+
+/** Routes du planning redirigées vers le brouillon : événements, séries, annulations et
+ * occupation des gymnases. Le reste (suivis, inscriptions, questions) vise le vrai planning
+ * et n’est pas proposé dans un brouillon. */
+export function draftPath(path: string, draftId: string): string {
+  const prefix = `/drafts/${draftId}`;
+  if (/^\/events(\?|$)/.test(path) || /^\/series(\/[^/?]+)?(\?|$)/.test(path)) return prefix + path;
+  if (/^\/gymnasiums\/[^/?]+\/availability(\?|$)/.test(path)) return prefix + path;
+  const event = /^\/events\/[^/?]+(\/(cancellation|revert))?(\?|$)/.test(path);
+  return event ? prefix + path : path;
+}
+
+/** Le planning du club, branché sur un brouillon : mêmes écrans, routes du brouillon.
+ * `onChange` suit chaque écriture, pour tenir à jour le résumé du brouillon. */
+export function DraftClub({
+  draft,
+  onChange,
+  children,
+}: {
+  draft: DraftInfo;
+  onChange?: () => void;
+  children: ReactNode;
+}) {
+  const club = useClub();
+  const api = useMemo<AdminApi>(
+    () => ({
+      request: async <T,>(path: string, method = 'GET', body?: object, signal?: AbortSignal) => {
+        const result = await club.api.request<T>(draftPath(path, draft.id), method, body, signal);
+        if (method !== 'GET') onChange?.();
+        return result;
+      },
+      list: <T,>(path: string, paginated: boolean, signal?: AbortSignal) =>
+        club.api.list<T>(draftPath(path, draft.id), paginated, signal),
+    }),
+    [club.api, draft.id, onChange],
+  );
+  return <ClubContext.Provider value={{ ...club, api, draft }}>{children}</ClubContext.Provider>;
 }
 const ClubContext = createContext<ClubContextValue | null>(null);
 export function useClub() {

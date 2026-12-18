@@ -531,3 +531,16 @@ it('avertit des dates en conflit d’une série et l’envoie quand même, sans 
   expect(mutations.map((item) => item.path)).toEqual(['/event-requests/conflicts', '/event-requests']);
   expect(mutations[1]!.body).not.toHaveProperty('force');
 });
+
+it('un coach demande le gymnase entier : tous ses terrains sont proposés', async () => {
+  open();
+  await userEvent.click(await screen.findByRole('button', { name: 'Nouvel événement' }));
+  await userEvent.click(within(screen.getByRole('group', { name: 'Équipes organisatrices' })).getByLabelText('Loisir 1'));
+  await userEvent.type(screen.getByLabelText('Titre'), 'Tournoi');
+  await userEvent.selectOptions(screen.getByLabelText('Gymnase du club'), 'g1');
+  await userEvent.click(screen.getByLabelText('Gymnase entier'));
+  expect(screen.queryByLabelText('Terrains occupés')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Envoyer la demande' }));
+  // Paré : 3 terrains.
+  await waitFor(() => expect(mutations[0]).toMatchObject({ path: '/event-requests', body: { gymnasium_id: 'g1', courts: 3 } }));
+});

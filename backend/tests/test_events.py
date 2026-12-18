@@ -76,13 +76,16 @@ def test_concurrent_reservations_do_not_overbook(admin: TestClient) -> None:
 
 def test_availability_block_and_restore(admin: TestClient) -> None:
     section,gym = setup_planning(admin)
+    add_user('admin2', ['member', 'admin'])
     event = admin.post('/api/v1/events',json=payload(section,gym)).json()
     block = admin.post('/api/v1/availability-blocks',json={'gymnasium_id':gym,'title':'Travaux','courts':2,'starts_at':'2026-10-15T19:00:00+02:00','ends_at':'2026-10-15T21:00:00+02:00'})
     assert block.status_code == 201
     # L’indisponibilité l’emporte : l’événement passe en conflit et son référent est prévenu.
     conflicted=admin.get(f"/api/v1/events/{event['id']}").json()
     assert (conflicted['cancelled'], conflicted['conflict'], conflicted['version']) == (False, True, 2)
-    assert any(n['kind']=='event_conflict' for n in admin.get('/api/v1/notifications').json())
+    # Prévenus : les autres administrateurs, pas l’auteur de l’indisponibilité.
+    assert any(n['kind']=='event_conflict' for n in login('admin2').get('/api/v1/notifications').json())
+    assert not any(n['kind']=='event_conflict' for n in admin.get('/api/v1/notifications').json())
     # Supprimer l’indisponibilité lève le conflit (nouvelle version).
     assert admin.delete(f"/api/v1/availability-blocks/{block.json()['id']}").status_code == 204
     assert admin.get(f"/api/v1/events/{event['id']}").json()['conflict'] is False

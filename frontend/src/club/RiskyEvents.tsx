@@ -55,6 +55,7 @@ export function RiskyEvents({ events }: { events: Event[] }) {
                 `${dayLabel(parisDay(event.starts_at))}, ${eventHours(event)}`,
                 teamNames(event.team_ids ?? []).join(', '),
                 event.conflict && event.conflict_note,
+                event.overbooked && 'Capacité dépassée',
               ]
                 .filter(Boolean)
                 .join(' · ')}

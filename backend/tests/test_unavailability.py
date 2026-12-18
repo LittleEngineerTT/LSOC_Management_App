@@ -22,6 +22,7 @@ def test_unavailability_puts_the_event_in_conflict_and_only_warns_admins_and_ref
     team = admin.post('/api/v1/teams', json={'name': 'Loisir 1', 'section_id': section}).json()['id']
     for name in ('player', 'registered', 'referent', 'outsider'):
         add_user(name, ['member', 'coach'] if name == 'referent' else None)
+    add_user('admin2', ['member', 'admin'])
     assert admin.post('/api/v1/users/player/assignments', json={'team_id': team, 'kind': 'player'}).status_code == 201
     # Inscrit par sa section, sans appartenir à l’équipe organisatrice.
     other = admin.post('/api/v1/teams', json={'name': 'Loisir 2', 'section_id': section}).json()['id']
@@ -39,7 +40,9 @@ def test_unavailability_puts_the_event_in_conflict_and_only_warns_admins_and_ref
     assert (current['cancelled'], current['conflict'], current['conflict_note']) == (False, True, 'Travaux')
     # Seuls le référent et les administrateurs sont prévenus, pas les membres.
     assert 'event_conflict' in kinds(login('referent'))
-    assert 'event_conflict' in kinds(admin)
+    # Les autres administrateurs aussi ; pas celui qui a posé l’indisponibilité.
+    assert 'event_conflict' in kinds(login('admin2'))
+    assert 'event_conflict' not in kinds(admin)
     for name in ('player', 'registered', 'outsider'):
         assert 'event_conflict' not in kinds(login(name)), name
     history = admin.get(f"/api/v1/events/{event['id']}/history").json()
@@ -134,6 +137,7 @@ def test_recurring_request_warns_of_conflicting_occurrences_but_is_still_sent(ad
 def test_a_conflict_is_listed_until_the_event_is_really_cancelled(admin: TestClient) -> None:
     section, gym = setup_planning(admin, capacity=3)
     add_user('referent', ['member', 'coach'])
+    add_user('admin2', ['member', 'admin'])
     event = admin.post('/api/v1/events', json=payload(section, gym, courts=2, referent='referent')).json()
     # Une annulation manuelle n’est pas un conflit.
     manual = admin.post('/api/v1/events', json=payload(section, gym, courts=1, start='2099-10-16T18:00:00+02:00', end='2099-10-16T20:00:00+02:00')).json()
@@ -142,8 +146,10 @@ def test_a_conflict_is_listed_until_the_event_is_really_cancelled(admin: TestCli
     listed = admin.get('/api/v1/event-conflicts').json()
     assert [item['event']['id'] for item in listed] == [event['id']]
     assert listed[0]['problems'] == [{'code': 'unavailability_conflict', 'message': 'Conflit : gymnase indisponible (Travaux) : à déplacer, reporter ou annuler'}]
-    # L’administrateur, ni référent ni inscrit, est prévenu et renvoyé vers les conflits.
-    warned = [n for n in admin.get('/api/v1/notifications').json() if n['kind'] == 'event_conflict']
+    # Un autre administrateur, ni référent ni inscrit, est prévenu et renvoyé vers les conflits ;
+    # l’auteur de l’indisponibilité ne l’est pas.
+    assert 'event_conflict' not in kinds(admin)
+    warned = [n for n in login('admin2').get('/api/v1/notifications').json() if n['kind'] == 'event_conflict']
     assert len(warned) == 1
     assert warned[0]['link'] == '/app/administration?tab=conflicts'
     # Annulé pour de bon : le statut devient « annulé » et l’événement quitte la liste.

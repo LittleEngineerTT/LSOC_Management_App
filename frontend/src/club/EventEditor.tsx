@@ -73,6 +73,8 @@ export function EventEditor({
   // Événement sans section ni équipe organisatrice : enregistré après confirmation.
   const [unorganized, setUnorganized] = useState<FormValues | null>(null);
   const ffvb = !!event?.ffvb_match_id;
+  // « Gymnase entier » : tous les terrains du gymnase choisi, selon sa capacité.
+  const gymCapacity = (id: string) => gymnasiums.find((gym) => gym.id === id)?.capacity ?? 0;
   const direct = admin || (!!event && event.referent_ids.includes(account.id) && event.direct_edit);
   const gymOptions = gymnasiums.map((gym) => ({
     value: gym.id,
@@ -168,16 +170,19 @@ export function EventEditor({
             },
           ]
         : scheduleFields()),
-    ...(ffvb
-      ? [
-          {
-            name: 'whole_gym',
-            label: 'Le match prend tout le gymnase',
-            type: 'checkbox' as const,
-            hint: 'Réserve tous les terrains du gymnase, selon sa capacité, sans alerte de dépassement.',
-          },
-        ]
-      : []),
+    ffvb
+      ? {
+          name: 'whole_gym',
+          label: 'Le match prend tout le gymnase',
+          type: 'checkbox' as const,
+          hint: 'Réserve tous les terrains du gymnase, selon sa capacité, sans alerte de dépassement.',
+        }
+      : {
+          name: 'whole_gym',
+          label: 'Gymnase entier',
+          type: 'checkbox' as const,
+          hint: 'Occupe tous les terrains du gymnase choisi, selon sa capacité.',
+        },
     {
       name: ffvb ? 'match_courts' : 'courts',
       label: ffvb ? 'Terrains réservés pour le match' : 'Terrains occupés',
@@ -186,7 +191,7 @@ export function EventEditor({
       max: 100,
       required: true,
       hint: ffvb ? undefined : 'Au moins un terrain dans un gymnase du club, zéro à l’extérieur.',
-      hiddenWhen: ffvb ? 'whole_gym' : undefined,
+      hiddenWhen: 'whole_gym',
     },
     ...(admin
       ? [
@@ -269,7 +274,11 @@ export function EventEditor({
         before_minutes: String(event.before_minutes),
         after_minutes: String(event.after_minutes),
         courts: String(event.courts),
-        whole_gym: event.match_courts === 0,
+        whole_gym: ffvb
+          ? event.match_courts === 0
+          : !!event.gymnasium_id &&
+            event.courts > 0 &&
+            event.courts === gymCapacity(event.gymnasium_id),
         match_courts:
           event.match_courts === 0 ? String(event.courts || 3) : String(event.match_courts),
         referent_ids: event.referent_ids,
@@ -326,7 +335,13 @@ export function EventEditor({
         result[name] = fromLocal(str(values, name));
     for (const name of ['courts', 'match_courts', 'before_minutes', 'after_minutes'] as const) {
       if (!fields.some((field) => field.name === name)) continue;
-      const value = name === 'match_courts' && checked(values, 'whole_gym') ? 0 : num(values, name);
+      const whole = checked(values, 'whole_gym');
+      const value =
+        name === 'match_courts' && whole
+          ? 0
+          : name === 'courts' && whole && !ffvb
+            ? gymCapacity(str(values, 'gymnasium_id'))
+            : num(values, name);
       if (value !== original[name]) result[name] = value;
     }
     if (admin) {
@@ -389,7 +404,11 @@ export function EventEditor({
           location: str(values, 'location'),
           starts_at: when.starts_at,
           ends_at: when.ends_at,
-          courts: gym ? num(values, 'courts') : 0,
+          courts: gym
+            ? checked(values, 'whole_gym')
+              ? gymCapacity(gym)
+              : num(values, 'courts')
+            : 0,
           referent_ids: choices(values, 'referent_ids'),
           direct_edit: checked(values, 'direct_edit'),
           registration_section_ids: choices(values, 'registration_section_ids'),
@@ -559,7 +578,8 @@ export function EventEditor({
                 checked={force}
                 onChange={(change) => setForce(change.target.checked)}
               />
-              Forcer le dépassement (action historisée)
+              Forcer le dépassement : l’événement sera enregistré en conflit, à ignorer depuis
+              Administration &gt; Conflits (action historisée)
             </label>
           )}
         </div>

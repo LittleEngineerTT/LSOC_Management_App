@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import type { EventRequest } from '../admin/types';
 import { dayLabel, parisDay, timeRange } from './calendar';
-import { choices, EntityForm, num, str, type FormField, type FormValues } from '../admin/ui';
+import {
+  checked,
+  choices,
+  EntityForm,
+  num,
+  str,
+  type FormField,
+  type FormValues,
+} from '../admin/ui';
 import { sectionGroups, useClub } from './context';
 import { teamOptions } from './teamOrder';
 import { kindLabels } from './events';
@@ -91,12 +99,19 @@ export function EventProposalForm({
     },
     { name: 'location', label: 'Lieu extérieur', maxLength: 200 },
     {
+      name: 'whole_gym',
+      label: 'Gymnase entier',
+      type: 'checkbox',
+      hint: 'Occupe tous les terrains du gymnase choisi, selon sa capacité.',
+    },
+    {
       name: 'courts',
       label: 'Terrains occupés',
       type: 'number',
       min: 0,
       max: 100,
       required: true,
+      hiddenWhen: 'whole_gym',
       hint: 'Au moins un terrain dans un gymnase du club, zéro à l’extérieur.',
     },
     {
@@ -152,7 +167,12 @@ export function EventProposalForm({
       throw new Error('Indiquez le nombre maximal d’inscrits pour une séance ouverte.');
     const when = schedule(values);
     const gymnasium_id = str(values, 'gymnasium_id') || null;
-    const courts = gymnasium_id ? num(values, 'courts') : 0;
+    // Gymnase entier : tous ses terrains, selon sa capacité.
+    const courts = gymnasium_id
+      ? checked(values, 'whole_gym')
+        ? (gymnasiums.find((gym) => gym.id === gymnasium_id)?.capacity ?? 0)
+        : num(values, 'courts')
+      : 0;
     if (gymnasium_id && courts < 1)
       throw new Error('Réservez au moins un terrain dans un gymnase du club.');
     const body = {

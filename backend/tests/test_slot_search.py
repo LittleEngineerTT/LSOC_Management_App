@@ -70,3 +70,19 @@ def test_slot_search_stays_within_the_chosen_dates(admin: TestClient) -> None:
     past = date(2020, 1, 1)
     assert admin.post('/api/v1/slot-search', json=body | {'from_date': past.isoformat(), 'to_date': '2020-02-01'}).json() == []
     assert admin.post('/api/v1/slot-search', json=body | {'from_date': tuesday.isoformat(), 'to_date': past.isoformat()}).status_code == 422
+
+
+def test_slot_search_for_a_whole_gym_needs_every_court_of_each_gym(admin: TestClient) -> None:
+    section, gym = setup_planning(admin, capacity=3)
+    small = admin.post('/api/v1/gymnasiums', json={'name': 'Stade', 'capacity': 1}).json()['id']
+    tuesday = next_weekday(1)
+    # Mardi : un terrain pris au gymnase de 3 terrains ; le Stade reste libre.
+    assert admin.post('/api/v1/events', json=payload(section, gym, start=at(tuesday, 19), end=at(tuesday, 21), courts=1)).status_code == 201
+    query = {'weekdays': [1], 'start': '19:00', 'duration_minutes': 120, 'whole_gym': True}
+    found = admin.post('/api/v1/slot-search', json=query)
+    assert found.status_code == 200, found.text
+    on_tuesday = {item['gymnasium_id'] for item in found.json() if item['day'] == tuesday.isoformat()}
+    # Gymnase entier : le Stade (son seul terrain) convient, pas le gymnase déjà entamé.
+    assert on_tuesday == {small}
+    # Les autres mardis, les deux gymnases entiers sont libres.
+    assert {item['gymnasium_id'] for item in found.json()} == {gym, small}

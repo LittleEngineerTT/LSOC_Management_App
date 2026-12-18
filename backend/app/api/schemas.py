@@ -1,5 +1,5 @@
 from datetime import date, datetime, time
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import (
     AwareDatetime,
@@ -284,6 +284,23 @@ class BlockInput(Interval):
     courts: int = Field(gt=0, le=100)
 
 
+class BlockGroupInput(Interval):
+    """Même indisponibilité pour un ou plusieurs gymnases (jour férié…), gérée d’un bloc."""
+
+    gymnasium_ids: list[str] = Field(min_length=1, max_length=100)
+    title: str = Field(min_length=1, max_length=200)
+    # Tout le gymnase : chacun fermé selon sa capacité, `courts` ignoré.
+    whole_gym: bool = False
+    courts: int | None = Field(default=None, gt=0, le=100)
+
+    @model_validator(mode="after")
+    def courts_or_whole(self) -> "BlockGroupInput":
+        self.gymnasium_ids = list(dict.fromkeys(self.gymnasium_ids))
+        if not self.whole_gym and self.courts is None:
+            raise ValueError("Indiquez le nombre de terrains, ou tout le gymnase")
+        return self
+
+
 class BlockView(View):
     id: str
     gymnasium_id: str
@@ -291,6 +308,9 @@ class BlockView(View):
     starts_at: datetime
     ends_at: datetime
     courts: int
+    # Indisponibilités créées ensemble pour plusieurs gymnases : même `group_id`.
+    group_id: str
+    whole_gym: bool = False
 
 
 class EventInput(Interval):
@@ -379,6 +399,8 @@ class EventView(View):
     # Privé de terrains par une indisponibilité du gymnase, sans être annulé.
     conflict: bool = False
     conflict_note: str = ""
+    # Dépassement de capacité forcé, en conflit tant qu’il n’est pas ignoré.
+    overbooked: bool = False
     version: int
     series_id: str | None
     exception: bool
@@ -710,7 +732,9 @@ class SlotSearchInput(Input):
     end: time | None = None
     duration_minutes: int = Field(ge=15, le=720)
     gymnasium_ids: list[str] = Field(default_factory=list, max_length=50)
-    courts: int = Field(ge=1, le=100)
+    courts: int = Field(default=1, ge=1, le=100)
+    # Gymnase entier : tous les terrains de chaque gymnase libres, selon sa capacité.
+    whole_gym: bool = False
 
     @model_validator(mode="after")
     def window(self) -> "SlotSearchInput":
@@ -1198,3 +1222,48 @@ class EmailJobView(View):
 
 # Référence en avant : la vue d’une divergence FFVB est définie plus bas.
 EventConflictView.model_rebuild()
+
+
+class DraftInput(Input):
+    """Brouillon de planning : un titre obligatoire et la période remaniée."""
+
+    title: str = Field(min_length=1, max_length=200)
+    starts_on: date
+    ends_on: date
+
+    @model_validator(mode="after")
+    def period(self) -> "DraftInput":
+        if self.ends_on < self.starts_on:
+            raise ValueError("La fin de la période précède son début")
+        if (self.ends_on - self.starts_on).days > 366:
+            raise ValueError("La période d’un brouillon ne dépasse pas un an")
+        return self
+
+
+class DraftView(View):
+    id: str
+    title: str
+    starts_on: date
+    ends_on: date
+    created_at: datetime
+    creator_name: str | None = None
+    # Nombre d’événements touchés, et ceux modifiés depuis dans le vrai planning.
+    changes: int = 0
+    stale: int = 0
+    merged_at: datetime | None = None
+    merged_by_name: str | None = None
+    merge_summary: list[dict[str, Any]] | None = None
+
+
+class DraftChangeView(View):
+    id: str
+    action: Literal["create", "update", "delete"]
+    event_id: str | None
+    title: str
+    starts_at: datetime | None
+    fields: list[str]
+    stale: bool
+
+
+class DraftMergeInput(Input):
+    force: bool = False

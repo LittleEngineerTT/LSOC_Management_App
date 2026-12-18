@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthApp } from '../auth/AuthApp';
 import { addDays, mondayOf, nextJuly31, today } from './calendar';
 
@@ -122,6 +122,55 @@ it('un administrateur crée une série et peut forcer explicitement un dépassem
   expect(await screen.findByText('Série créée : 2 occurrences.')).toBeInTheDocument();
   expect(attempts).toBe(2);
   expect(mutations[1]).toMatchObject({ path: '/series', body: { until: addDays(today(), 7), weekdays: [weekday], force: true, event: { title: 'Entraînement compétition', section_ids: ['s1'], gymnasium_id: 'g1', courts: 1, referent_ids: ['a1'] } } });
+});
+
+it('un événement « Gymnase entier » réserve tous les terrains du gymnase choisi', async () => {
+  account = admin;
+  mutation = () => reply([training], 201);
+  open('/app/planning');
+  await userEvent.click(await screen.findByRole('button', { name: 'Nouvel événement' }));
+  await userEvent.type(screen.getByLabelText('Titre'), 'Tournoi interne');
+  await userEvent.click(within(screen.getByRole('group', { name: 'Sections et équipes organisatrices' })).getByLabelText('Loisir'));
+  await userEvent.selectOptions(screen.getByLabelText('Gymnase du club'), 'g1');
+  await userEvent.click(screen.getByLabelText('Gymnase entier'));
+  expect(screen.queryByLabelText('Terrains occupés')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByLabelText('Récurrent'));
+  const weekday = (new Date(`${today()}T12:00:00Z`).getUTCDay() + 6) % 7;
+  await userEvent.click(within(screen.getByRole('group', { name: 'Jours de répétition' })).getAllByRole('checkbox')[weekday]!);
+  await userEvent.clear(screen.getByLabelText('Fin de la récurrence'));
+  await userEvent.type(screen.getByLabelText('Fin de la récurrence'), addDays(today(), 7));
+  await userEvent.click(screen.getByRole('button', { name: 'Créer' }));
+  // Gymnase Ambroise Paré : 3 terrains.
+  await waitFor(() => expect(mutations[0]).toMatchObject({ path: '/series', body: { event: { gymnasium_id: 'g1', courts: 3 } } }));
+});
+
+it('cherche un créneau où le gymnase entier est libre', async () => {
+  account = admin;
+  const later = addDays(day, 7);
+  const slots = [{ day: later, gymnasium_id: 'g1', first_start: new Date(`${later}T19:00:00+01:00`).toISOString(), last_start: new Date(`${later}T19:00:00+01:00`).toISOString() }];
+  mutation = (path) => (path === '/slot-search' ? reply(slots) : reply({}, 201));
+  open('/app/planning?onglet=recherche');
+  const form = await screen.findByRole('form', { name: 'Recherche de créneau' });
+  await userEvent.click(within(form).getByLabelText('Gymnase entier'));
+  expect(within(form).getByLabelText('Terrains nécessaires')).toBeDisabled();
+  await userEvent.click(within(form).getByRole('button', { name: 'Rechercher' }));
+  await screen.findByRole('region', { name: 'Créneaux trouvés' });
+  expect(mutations[0]?.body).toMatchObject({ courts: 1, whole_gym: true });
+  expect(screen.getByRole('region', { name: 'Dernières recherches' })).toHaveTextContent('gymnase entier');
+  // Le créneau choisi préremplit tous les terrains du gymnase trouvé.
+  await userEvent.click(within(screen.getByRole('region', { name: 'Créneaux trouvés' })).getByRole('link', { name: 'Créer l’événement' }));
+  expect(await screen.findByLabelText('Terrains occupés')).toHaveValue(3);
+  // L’historique des recherches est gardé dans le navigateur : on le laisse vide aux tests suivants.
+  localStorage.clear();
+});
+
+it('un dépassement forcé affiche l’événement en conflit, avec son motif', async () => {
+  routes['/events'] = [{ ...training, overbooked: true }];
+  routes['/events/e1'] = { ...training, overbooked: true };
+  open('/app/planning?event=e1');
+  const dialog = await screen.findByRole('dialog', { name: 'Entraînement loisir' });
+  expect(within(dialog).getByRole('status')).toHaveTextContent('Capacité du gymnase dépassée, forcée par un administrateur');
+  expect(within(dialog).getByText('Conflit')).toBeInTheDocument();
 });
 
 it('la messagerie affiche les pastilles, marque le fil comme lu sur demande et envoie une réponse', async () => {
@@ -431,6 +480,27 @@ it('le panneau présente les 20 dernières notifications, non lues d’abord, le
   expect(await within(panel).findByText('Aucune nouvelle notification.')).toBeInTheDocument();
   expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
   expect(within(panel).getByText('4 déjà lues')).toBeInTheDocument();
+});
+
+it('« Tout marquer comme lu » affiche aussitôt les non lues suivantes', async () => {
+  // 22 non lues : le serveur n’en sert que 20, non lues d’abord.
+  const all = Array.from({ length: 22 }, (_, index) => ({ id: `n${index}`, kind: 'event_changed', title: `Notification ${index + 1}`, event_id: null, read_at: null as string | null, created_at: at(`${String(index).padStart(2, '0')}:00`) }));
+  Object.defineProperty(routes, '/notifications', { enumerable: true, configurable: true, get: () => [...all].sort((a, b) => Number(!!a.read_at) - Number(!!b.read_at) || b.created_at.localeCompare(a.created_at)).slice(0, 20) });
+  Object.defineProperty(routes, '/unread', { enumerable: true, get: () => ({ messages: 0, notifications: all.filter((item) => !item.read_at).length, threads: [] }) });
+  mutation = (path) => {
+    for (const item of all) if (path === `/notifications/${item.id}/read`) item.read_at = at('23:00');
+    return reply({}, 200);
+  };
+  open('/app');
+  await userEvent.click(await screen.findByRole('button', { name: 'Notifications' }));
+  const panel = screen.getByRole('region', { name: 'Notifications' });
+  await within(panel).findByText('Notification 22');
+  expect(within(panel).getAllByRole('button', { name: 'Marquer comme lu' })).toHaveLength(20);
+  await userEvent.click(within(panel).getByRole('button', { name: 'Tout marquer comme lu' }));
+  // Les 20 affichées passent en lues, et les deux plus anciennes arrivent sans autre action.
+  await waitFor(() => expect(within(panel).getAllByRole('button', { name: 'Marquer comme lu' })).toHaveLength(2));
+  expect(within(panel).getAllByRole('listitem').map((item) => item.querySelector('.notifications-title')?.textContent)).toEqual(['Notification 2', 'Notification 1']);
+  expect(mutations).toHaveLength(20);
 });
 
 it('chaque notification mène à son action : examen d’une demande ou message de l’admin', async () => {
@@ -1098,7 +1168,7 @@ it('cherche un créneau, garde la recherche dans l’historique et ouvre la cré
   open('/app/planning');
   // Onglet loupe, à droite du planning du club.
   const tabs = await screen.findByRole('navigation', { name: 'Planning' });
-  expect(within(tabs).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Planning du club', 'Recherche de créneau']);
+  expect(within(tabs).getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Planning du club', 'Recherche de créneau', 'Brouillons']);
   await userEvent.click(within(tabs).getByRole('link', { name: 'Recherche de créneau' }));
   const form = await screen.findByRole('form', { name: 'Recherche de créneau' });
   // Heure en 24 h et minutes au quart d’heure, sans AM/PM.
@@ -1243,4 +1313,68 @@ it('l’accueil liste les événements à risque : ses équipes pour un coach, t
   // Match de son équipe : dans « Mes rendez-vous » et dans « Rendez-vous du club ».
   expect((await screen.findAllByRole('link', { name: 'Sans problème' })).length).toBe(2);
   expect(screen.queryByRole('region', { name: 'Événements à risque' })).not.toBeInTheDocument();
+});
+
+describe('brouillons de planning', () => {
+  const draft = { id: 'd1', title: 'Gymnase en travaux', starts_on: mondayOf(today()), ends_on: addDays(mondayOf(today()), 6), created_at: at('08:00'), creator_name: 'Alix', changes: 0, stale: 0, merged_at: null, merged_by_name: null, merge_summary: null };
+  const french = (iso: string) => iso.split('-').reverse().join('/');
+
+  it('un brouillon se crée, s’ouvre sur sa période et se modifie sans toucher au vrai planning', async () => {
+    account = admin;
+    routes['/drafts'] = [];
+    routes['/drafts/d1'] = draft;
+    routes['/drafts/d1/events'] = [{ ...training, title: 'Entraînement du brouillon' }];
+    routes['/drafts/d1/events/e1'] = { ...training, title: 'Entraînement du brouillon', team_ids: ['t1'] };
+    mutation = (path) => (path === '/drafts' ? reply(draft, 201) : reply({ ...training, title: 'Séance déplacée' }));
+    open('/app/planning?onglet=brouillons');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau brouillon' }));
+    await userEvent.type(screen.getByLabelText('Titre'), 'Gymnase en travaux');
+    await userEvent.type(screen.getByLabelText('Du'), french(draft.starts_on));
+    await userEvent.type(screen.getByLabelText('Au'), french(draft.ends_on));
+    await userEvent.click(screen.getByRole('button', { name: 'Créer et ouvrir' }));
+    expect(mutations[0]).toEqual({ path: '/drafts', method: 'POST', body: { title: 'Gymnase en travaux', starts_on: draft.starts_on, ends_on: draft.ends_on } });
+    // Le planning s’affiche tel que le brouillon le voit, sous son bandeau.
+    expect(await screen.findByRole('region', { name: 'Brouillon ouvert' })).toHaveTextContent('Brouillon : Gymnase en travaux');
+    await userEvent.click(await screen.findByRole('link', { name: /Entraînement du brouillon/ }));
+    // Ni export, ni « Mon planning », ni demandes : seul le planning se modifie dans un brouillon.
+    for (const name of ['Exporter', 'Gérer les indisponibilités']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Mon planning' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Mes demandes d’événements')).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Entraînement du brouillon' });
+    // Rien qui agisse sur le vrai planning : ni suivi, ni demande, ni historique.
+    for (const name of ['Suivre', 'Faire une demande', 'Historique'])
+      expect(within(dialog).queryByRole('button', { name })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Revenir au vrai planning' })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Modifier' }));
+    await userEvent.clear(within(dialog).getByLabelText('Titre'));
+    await userEvent.type(within(dialog).getByLabelText('Titre'), 'Séance déplacée');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(mutations.at(-1)).toMatchObject({ path: '/drafts/d1/events/e1', method: 'PATCH', body: { changes: { title: 'Séance déplacée' } } }));
+    expect(mutations.some((item) => item.path.startsWith('/events'))).toBe(false);
+  });
+
+  it('la fusion liste ce qui sera appliqué, refuse en bloc avec les événements à revoir, puis se force', async () => {
+    account = admin;
+    const pending = { ...draft, changes: 1, stale: 0 };
+    routes['/drafts'] = [pending];
+    routes['/drafts/d1'] = pending;
+    routes['/drafts/d1/changes'] = [{ id: 'c1', action: 'update', event_id: 'e1', title: 'Entraînement loisir', starts_at: at('18:00'), fields: ['courts'], stale: false }];
+    let attempts = 0;
+    mutation = () => {
+      attempts += 1;
+      if (attempts === 1) return reply({ detail: { code: 'draft_conflicts', problems: [{ event_id: 'e1', title: 'Entraînement loisir', message: 'Capacité du gymnase dépassée' }] } }, 409);
+      return reply({ ...pending, merged_at: at('12:00'), merged_by_name: 'Alix', merge_summary: [{ event_id: 'e1', title: 'Entraînement loisir', action: 'update' }] });
+    };
+    open('/app/planning?onglet=brouillons');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvrir' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Fusionner dans le planning' }));
+    const dialog = await screen.findByRole('dialog', { name: /Fusionner « Gymnase en travaux »/ });
+    expect(await within(dialog).findByRole('list', { name: 'Modifications à appliquer' })).toHaveTextContent('Modification Entraînement loisir');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fusionner' }));
+    expect(await within(dialog).findByText(/Entraînement loisir : Capacité du gymnase dépassée/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByLabelText(/Forcer les dépassements/));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fusionner' }));
+    expect(await screen.findByText('Brouillon fusionné : 1 événement mis à jour dans le planning.')).toBeInTheDocument();
+    expect(mutations.map((item) => item.body)).toEqual([{ force: false }, { force: true }]);
+  });
 });

@@ -17,13 +17,14 @@ export const kindLabels: Record<Event['kind'], string> = {
   other: 'Autre activité',
 };
 
-type Status = Pick<Event, 'cancelled' | 'conflict'>;
+type Status = Pick<Event, 'cancelled' | 'conflict' | 'overbooked'>;
 
 /** Statut d’un événement : annulé (décision du club), en conflit (gymnase indisponible, sans
  * être annulé) ou prévu. */
 export function eventStatus(event: Status): 'cancelled' | 'conflict' | null {
   if (event.cancelled) return 'cancelled';
-  return event.conflict ? 'conflict' : null;
+  // Conflit : gymnase indisponible, ou dépassement de capacité forcé non encore ignoré.
+  return event.conflict || event.overbooked ? 'conflict' : null;
 }
 /** Classe CSS du statut, précédée d’une espace ; vide pour un événement prévu. */
 export function statusClass(event: Status) {

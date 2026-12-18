@@ -19,6 +19,7 @@ export const fieldLabels: Record<string, string> = {
   cancel_note: 'Précision du motif',
   conflict: 'Conflit',
   conflict_note: 'Indisponibilité en cause',
+  overbooked: 'Capacité dépassée (conflit)',
   kickoff_at: 'Début',
   before_minutes: 'Marge avant (min)',
   after_minutes: 'Marge après (min)',

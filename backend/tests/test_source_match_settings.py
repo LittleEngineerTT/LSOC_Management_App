@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from conftest import add_user, login
 from fastapi.testclient import TestClient
 
 from app.services import ffvb as ffvb_service
@@ -91,6 +92,7 @@ def test_overlapping_ffvb_matches_are_a_capacity_conflict() -> None:
 
 def test_a_match_exceeding_capacity_is_never_refused(admin: TestClient) -> None:
     source, section, gym = configure(admin)
+    add_user('admin2', ['member', 'admin'])
     sync(source)
     event = match_event('BRC007')
     assert event.starts_at is not None
@@ -106,7 +108,9 @@ def test_a_match_exceeding_capacity_is_never_refused(admin: TestClient) -> None:
     assert grown.status_code == 200, grown.text
     assert grown.json()['courts'] == 4
     assert not grown.json()['cancelled']
-    assert any(item['kind'] == 'capacity_conflict' and 'Capacité dépassée' in item['title'] for item in admin.get('/api/v1/notifications').json())
+    # Les autres administrateurs sont prévenus du dépassement ; pas son auteur.
+    assert any(item['kind'] == 'capacity_conflict' and 'Capacité dépassée' in item['title'] for item in login('admin2').get('/api/v1/notifications').json())
+    assert not any(item['kind'] == 'capacity_conflict' for item in admin.get('/api/v1/notifications').json())
 
 
 def test_a_match_conflict_follows_the_unavailability(admin: TestClient) -> None:

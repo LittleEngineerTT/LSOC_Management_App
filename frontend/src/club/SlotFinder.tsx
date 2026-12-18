@@ -19,6 +19,8 @@ export interface SlotQuery {
   duration_minutes: number;
   gymnasium_ids: string[];
   courts: number;
+  /** Gymnase entier : tous les terrains de chaque gymnase libres. */
+  whole_gym?: boolean;
 }
 interface Slot {
   day: string;
@@ -68,6 +70,7 @@ export function SlotFinder() {
   const [duration, setDuration] = useState('120');
   const [gyms, setGyms] = useState<string[]>([]);
   const [courts, setCourts] = useState('1');
+  const [wholeGym, setWholeGym] = useState(false);
   const [history, setHistory] = useState<SlotQuery[]>(() => readHistory(account.id));
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [searched, setSearched] = useState<SlotQuery | null>(null);
@@ -88,7 +91,10 @@ export function SlotFinder() {
       query.from_date || query.to_date
         ? ` · ${query.from_date ? `du ${short(query.from_date)}` : 'dès aujourd’hui'}${query.to_date ? ` au ${short(query.to_date)}` : ''}`
         : '';
-    return `${days} ${hours}${period} · ${durationLabel(query.duration_minutes)} · ${query.courts} terrain${query.courts > 1 ? 's' : ''} · ${places}`;
+    const needed = query.whole_gym
+      ? 'gymnase entier'
+      : `${query.courts} terrain${query.courts > 1 ? 's' : ''}`;
+    return `${days} ${hours}${period} · ${durationLabel(query.duration_minutes)} · ${needed} · ${places}`;
   }
 
   function run(query: SlotQuery) {
@@ -116,6 +122,7 @@ export function SlotFinder() {
     setDuration(String(query.duration_minutes));
     setGyms(query.gymnasium_ids);
     setCourts(String(query.courts));
+    setWholeGym(!!query.whole_gym);
     run(query);
   }
   function submit(event: FormEvent) {
@@ -124,7 +131,8 @@ export function SlotFinder() {
     const count = Number(courts);
     if (!Number.isInteger(minutes) || minutes < 15 || minutes > 720)
       return setInvalid('La durée va de 15 minutes à 12 heures.');
-    if (!Number.isInteger(count) || count < 1) return setInvalid('Indiquez au moins un terrain.');
+    if (!wholeGym && (!Number.isInteger(count) || count < 1))
+      return setInvalid('Indiquez au moins un terrain.');
     if (fromDate && toDate && toDate < fromDate)
       return setInvalid('La date de fin précède la date de début.');
     if (mode === 'window') {
@@ -141,7 +149,8 @@ export function SlotFinder() {
       end: mode === 'window' ? end : null,
       duration_minutes: minutes,
       gymnasium_ids: gyms,
-      courts: count,
+      courts: wholeGym ? 1 : count,
+      ...(wholeGym ? { whole_gym: true } : {}),
     });
   }
   function createLink(slot: Slot) {
@@ -154,7 +163,12 @@ export function SlotFinder() {
       creneau_debut: toLocal(begin.toISOString()),
       creneau_fin: toLocal(finish.toISOString()),
       creneau_gymnase: slot.gymnasium_id,
-      creneau_terrains: String(searched?.courts ?? 1),
+      // Gymnase entier : tous les terrains du gymnase trouvé.
+      creneau_terrains: String(
+        searched?.whole_gym
+          ? (gymnasiums.find((gym) => gym.id === slot.gymnasium_id)?.capacity ?? 1)
+          : (searched?.courts ?? 1),
+      ),
     });
     return `/app/planning?${params.toString()}`;
   }
@@ -264,11 +278,20 @@ export function SlotFinder() {
               type="number"
               min={1}
               max={100}
-              required
+              required={!wholeGym}
+              disabled={wholeGym}
               value={courts}
               onChange={(change) => setCourts(change.target.value)}
             />
           </div>
+          <label className="admin-check">
+            <input
+              type="checkbox"
+              checked={wholeGym}
+              onChange={(change) => setWholeGym(change.target.checked)}
+            />
+            Gymnase entier
+          </label>
         </div>
         <fieldset className="admin-choice-group">
           <legend>Gymnases</legend>

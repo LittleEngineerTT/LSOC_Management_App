@@ -63,6 +63,10 @@ export interface Block {
   starts_at: string;
   ends_at: string;
   courts: number;
+  /** Indisponibilités créées ensemble pour plusieurs gymnases : même groupe. */
+  group_id: string;
+  /** Tout le gymnase : `courts` suit sa capacité. */
+  whole_gym?: boolean;
 }
 export interface Source {
   id: string;
@@ -152,6 +156,8 @@ export interface Event {
   conflict?: boolean;
   /** Titre de l’indisponibilité en cause. */
   conflict_note?: string;
+  /** Dépassement de capacité forcé : en conflit tant qu’il n’est pas ignoré. */
+  overbooked?: boolean;
   version: number;
   series_id: string | null;
   exception: boolean;
