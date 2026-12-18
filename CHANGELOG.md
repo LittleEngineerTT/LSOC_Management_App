@@ -4,6 +4,39 @@ Les changements notables de l’application LSOC sont consignés ici. Le format 
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et la numérotation
 [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [0.9.0] - 2026-12-18
+
+### Ajouté
+
+- **Brouillons de planning** (administrateurs) : l’onglet Brouillons du planning prépare un
+  planning alternatif sur une période, titré, affiché par-dessus le vrai planning tenu à jour.
+  Événements et séries s’y créent, se modifient, s’annulent ou se suppriment sans toucher au vrai
+  planning, sans notification, e-mail ni historique. La fusion applique tout ou rien : elle est
+  refusée, avec la liste des événements à revoir, si l’un d’eux a changé entre-temps ou si la
+  capacité est dépassée (dépassement forçable) ; chaque événement modifié n’envoie qu’une
+  notification. Le brouillon fusionné reste consultable, en lecture seule, avec son rapport.
+  Routes `/drafts/...`, migration 0048.
+- **Indisponibilités sur plusieurs gymnases** : une indisponibilité vise un, plusieurs ou tous les
+  gymnases et se modifie ou se supprime en un seul bloc (`/availability-block-groups`, migration
+  0046).
+- **Gymnase entier** : partout où se choisit un nombre de terrains (indisponibilités, événements,
+  propositions des coachs, recherche de créneau), l’option occupe tous les terrains du gymnase ;
+  une indisponibilité « gymnase entier » suit les changements de capacité.
+
+### Modifié
+
+- **Dépassement de capacité forcé** : l’événement est créé mais passe en « Conflit » (planning,
+  accueil, fiche, onglet Conflits) jusqu’à ce qu’un administrateur ignore le conflit dans
+  Administration > Conflits, ou que l’événement tienne de nouveau dans le gymnase ou soit annulé
+  (migration 0047).
+- **Notifications** : l’auteur d’une action de planning (modification, annulation, suppression,
+  indisponibilité, conflit, capacité) n’en reçoit plus de notification ni d’e-mail ; les autres
+  personnes concernées sont prévenues comme avant.
+
+### Corrigé
+
+- **« Tout marquer comme lu »** charge aussitôt les notifications suivantes.
+
 ## [0.8.0] - 2026-12-13
 
 ### Ajouté

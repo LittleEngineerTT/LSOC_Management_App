@@ -10,9 +10,10 @@ it('présente les nouveautés de la version', () => {
   expect(card).toHaveTextContent(`Version ${release.version} · depuis la version ${release.previous}`);
   const features = within(card).getByRole('region', { name: 'Nouveautés' });
   expect(within(features).getAllByRole('listitem')).toHaveLength(release.notes.filter((note) => note.kind === 'feature').length);
-  expect(within(features).getByRole('link', { name: 'Voir les résultats' })).toHaveAttribute('href', '/app/notre-club?onglet=resultats');
-  // Sans correctif dans la version, pas de groupe Correctifs.
-  expect(within(card).queryByRole('region', { name: 'Correctifs' })).not.toBeInTheDocument();
+  for (const note of release.notes) if (note.link) expect(within(card).getByRole('link', { name: note.link.label })).toHaveAttribute('href', note.link.to);
+  const fixes = release.notes.filter((note) => note.kind === 'fix');
+  if (fixes.length) expect(within(within(card).getByRole('region', { name: 'Correctifs' })).getAllByRole('listitem')).toHaveLength(fixes.length);
+  else expect(within(card).queryByRole('region', { name: 'Correctifs' })).not.toBeInTheDocument();
 });
 
 it('n’affiche que les groupes renseignés, et rien sans changement', () => {
